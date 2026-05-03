@@ -45,4 +45,8 @@ server {
   location / {
     proxy_pass http://admin-app:3000;
   }
+
+  location ~ ^/ai/ {
+    proxy_pass http://ai-app:3003;
+  }
 }

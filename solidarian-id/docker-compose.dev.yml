@@ -118,3 +118,30 @@ services:
         condition: service_completed_successfully
     networks:
       - solidarian_network
+
+  ai-app:
+    build:
+      context: ../solidarian-ai
+      dockerfile: Dockerfile
+    container_name: solidarian_ai_app
+    restart: unless-stopped
+    ports:
+      - "${AI_PORT}:3003"
+    environment:
+      - SOLIDARIAN_AI_CAUSES_AND_ACTIONS_DATABASE_URL=${SOLIDARIAN_AI_CAUSES_AND_ACTIONS_DATABASE_URL}
+      - SOLIDARIAN_AI_KURRENTDB_DATABASE_URL=${SOLIDARIAN_AI_KURRENTDB_DATABASE_URL}
+      - SOLIDARIAN_AI_QWEN_MODEL_NAME=${SOLIDARIAN_AI_QWEN_MODEL_NAME}
+      - SOLIDARIAN_AI_QWEN_LOCAL_DIR=${SOLIDARIAN_AI_QWEN_LOCAL_DIR}
+      - SOLIDARIAN_AI_MAX_SOURCE_WORDS=${SOLIDARIAN_AI_MAX_SOURCE_WORDS}
+      - SOLIDARIAN_AI_MAX_INPUT_TOKENS=${SOLIDARIAN_AI_MAX_INPUT_TOKENS}
+      - SOLIDARIAN_AI_MAX_NEW_TOKENS=${SOLIDARIAN_AI_MAX_NEW_TOKENS}
+      - SOLIDARIAN_AI_USE_4BIT_QUANTIZATION=${SOLIDARIAN_AI_USE_4BIT_QUANTIZATION}
+      - SOLIDARIAN_AI_AUTO_CREATE_SCHEMA=${SOLIDARIAN_AI_AUTO_CREATE_SCHEMA}
+      - HF_TOKEN=${HF_TOKEN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kurrentdb:
+        condition: service_healthy
+    networks:
+      - solidarian_network

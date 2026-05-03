@@ -1,0 +1,34 @@
+[project]
+name = "solidarian-ai"
+version = "0.1.0"
+description = "A FastAPI application for Solidarian AI. This project provides an API for recomendations and summarization of info about the Solidarian ID project."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi[standard]>=0.135.3",
+    "asyncpg>=0.30.0",
+    "greenlet>=3.0.0",
+    "bitsandbytes>=0.49.2",
+    "joblib>=1.5.2",
+    "nltk>=3.9.4",
+    "numpy>=2.3.3",
+    "object-mapper>=1.1.0",
+    "pydantic-settings>=2.6.1",
+    "scikit-learn>=1.7.2",
+    "scipy>=1.16.2",
+    "sqlalchemy>=2.0.49",
+    "torch>=2.11.0",
+    "transformers>=5.5.0",
+    "kurrentdbclient>=1.2.2",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.20.0",
+    "pre-commit>=4.5.1",
+]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true

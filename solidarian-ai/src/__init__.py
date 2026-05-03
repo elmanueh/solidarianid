@@ -1,0 +1,1 @@
+"""Solidarian AI microservice package."""

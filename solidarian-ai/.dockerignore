@@ -1,0 +1,20 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.mypy_cache
+.pytest_cache
+
+# Exclude large local LLM weights from build context.
+models
+
+# Not required to run the API service inside the image.
+docs
+datasets
+ejercicios
+README.md
+skills-lock.json
+*.ipynb

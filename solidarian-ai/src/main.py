@@ -3,6 +3,8 @@ from typing import AsyncGenerator
 
 import anyio
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
 
 from src.infrastructure.persistence.database import create_schema, dispose_engine
 from src.infrastructure.presentation.rest.exception_handlers import (
@@ -36,6 +38,15 @@ app = FastAPI(
 register_exception_handlers(app)
 app.include_router(summary_router)
 
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/health")
 async def health() -> dict[str, str]:

@@ -35,12 +35,15 @@ export function useRetrieveData<T>(queryFn: QueryFn<T>, dependencies: Dependency
         }
 
         setData(result);
+        console.debug('Data retrieved successfully:', result);
       } catch (queryError) {
         if (cancelled) {
           return;
         }
 
+        console.error('Error retrieving data:', queryError);
         setData(null);
+
         setError(queryError instanceof Error ? queryError.message : 'No se pudieron cargar los datos.');
       } finally {
         if (!cancelled) {

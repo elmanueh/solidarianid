@@ -1,3 +1,4 @@
+import AISummaryButton from '@/components/ai-summary-button';
 import BackButton from '@/components/back-button';
 import ShareButton from '@/components/share-button';
 import { Badge } from '@/components/ui/badge';
@@ -39,12 +40,17 @@ export default function CauseHeader({
       <div className="absolute inset-0 bg-linear-to-b from-background/0 via-background/10 to-background/90" />
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-4 pt-4 sm:px-6 sm:pt-6">
-        <BackButton url={ROUTES.communities.detail(communityId)} />
-        <ShareButton
-          title={causeName}
-          text={`Mira esta causa: ${causeName}`}
-          url={ROUTES.communities.causeDetail(communityId, causeId)}
-        />
+        <div className="flex flex-1 justify-start">
+          <BackButton url={ROUTES.communities.detail(communityId)} />
+        </div>
+        <div className="flex flex-1 justify-end gap-2">
+          <AISummaryButton type="cause" id={causeId} />
+          <ShareButton
+            title={causeName}
+            text={`Mira esta causa: ${causeName}`}
+            url={ROUTES.communities.causeDetail(communityId, causeId)}
+          />
+        </div>
       </div>
 
       <div className="absolute right-4 bottom-4 left-4 z-10 flex items-end gap-4 sm:right-6 sm:bottom-6 sm:left-6 sm:gap-5">

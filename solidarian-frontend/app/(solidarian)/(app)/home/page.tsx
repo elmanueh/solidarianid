@@ -1,6 +1,7 @@
 import { CauseCard } from '@/components/cause-card';
 import { CommunityCard } from '@/components/community-card';
 import { HeaderHome } from '@/components/home/header-home';
+import { RecommendedCommunitiesAIButton } from '@/components/home/recommended-communities-ai-button';
 import { Button } from '@/components/ui/button';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { GET_CAUSES_QUERY } from '@/features/causes/api/graphql/causes.documents';
@@ -189,13 +190,14 @@ export default async function HomePage() {
 
       {/* Sección de Causas Recomendadas */}
       <section className={styles.causes.wrapper}>
-        <div className="flex items-center px-1 lg:px-2">
+        <div className="flex items-center justify-between gap-3 px-1 lg:px-2">
           <div className="flex items-center gap-3">
             <div className={styles.section.causesIcon}>
               <IconTrendingUp size={24} />
             </div>
             <h3 className={styles.section.title}>Causas Recomendadas</h3>
           </div>
+          <RecommendedCommunitiesAIButton />
         </div>
 
         {/* Carousel de Causas */}

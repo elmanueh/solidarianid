@@ -106,7 +106,7 @@ USER solidarian
 # Ensure runtime uses the virtualenv interpreter with installed app dependencies.
 ENTRYPOINT ["/code/.venv/bin/python"]
 
-EXPOSE 8000
+EXPOSE 3003
 
 # Run FastAPI as a Python module using the virtualenv interpreter entrypoint.
-CMD ["-m", "fastapi", "run", "main.py", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["-m", "fastapi", "run", "main.py", "--host", "0.0.0.0", "--port", "3003"]

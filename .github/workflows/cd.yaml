@@ -1,6 +1,15 @@
 name: CD - SolidarianID
 on:
   workflow_dispatch:
+    inputs:
+      is_cloud_deploy:
+        description: 'Deploy with cloud services'
+        required: true
+        default: 'aws'
+        type: choice
+        options:
+          - aws
+          - agnostic
 
 jobs:
   cd:

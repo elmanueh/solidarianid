@@ -151,7 +151,7 @@ Resources:
                   - ecr:GetDownloadUrlForLayer
                   - ecr:BatchGetImage
                 Resource:
-                  - !Sub arn:aws:ecr:${AWS::Region}:${AWS::AccountId}:repository/solidarianid/*
+                  - !Sub arn:aws:ecr:${AWS::Region}:${AWS::AccountId}:repository/solidarianid-*
       Tags:
         - Key: Name
           Value: SolidarianID-EC2-Role

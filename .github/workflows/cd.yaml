@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
 
           # Build all 3 apps
-          docker compose -f docker-compose.yml -f docker-compose.apps.yml -f docker-compose.prod.yml -p deployment build admin-app users-app communities-app
+          docker compose -f docker-compose.apps.yml -f docker-compose.local.yml -p deployment build admin-app users-app communities-app
 
           docker tag deployment-admin-app:latest $REGISTRY/${{ env.ECR_ADMIN_REPOSITORY }}:$IMAGE_TAG
           docker tag deployment-admin-app:latest $REGISTRY/${{ env.ECR_ADMIN_REPOSITORY }}:latest

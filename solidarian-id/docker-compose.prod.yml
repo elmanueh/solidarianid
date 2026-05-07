@@ -8,16 +8,16 @@ services:
       - /home/ec2-user/database/mongo:/docker-entrypoint-initdb.d:ro
 
   admin-app:
-    image: ${DockerHubUsername}/solidarianid-admin:latest
+    image: ${URI_REPO}/solidarianid-admin:latest
     ports:
-      - '${ADMIN_PORT}:3000'
+      - "${ADMIN_PORT}:3000"
 
   users-app:
-    image: ${DockerHubUsername}/solidarianid-users:latest
+    image: ${URI_REPO}/solidarianid-users:latest
     ports:
-      - '${USERS_PORT}:3001'
+      - "${USERS_PORT}:3001"
 
   communities-app:
-    image: ${DockerHubUsername}/solidarianid-communities:latest
+    image: ${URI_REPO}/solidarianid-communities:latest
     ports:
-      - '${COMMUNITIES_PORT}:3002'
+      - "${COMMUNITIES_PORT}:3002"

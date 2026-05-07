@@ -153,7 +153,7 @@ jobs:
               "mkdir -p /home/ec2-user/composes",
               "aws s3 cp s3://${{env.S3_BUCKET_NAME}}/composes /home/ec2-user/composes --recursive --region ${{env.AWS_REGION}}",
               "cd /home/ec2-user/composes",
-              "docker-compose --env-file /home/ec2-user/.env.solidarianid -f /home/ec2-user/composes/docker-compose.yml -f /home/ec2-user/composes/docker-compose.apps.yml -f /home/ec2-user/composes/docker-compose.prod.yml up -d --force-recreate --pull always"
+              "docker compose --env-file /home/ec2-user/.env.solidarianid -f /home/ec2-user/composes/docker-compose.yml -f /home/ec2-user/composes/docker-compose.apps.yml -f /home/ec2-user/composes/docker-compose.prod.yml up -d --force-recreate --pull always"
             ]' \
             --query "Command.CommandId" \
             --output text)"

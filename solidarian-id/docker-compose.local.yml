@@ -73,3 +73,5 @@ services:
       dockerfile: dockerfile
     ports:
       - "4000:4000"
+    environment:
+      - NEXT_INTERNAL_GATEWAY_URL=http://nginx

@@ -1,7 +1,10 @@
 const GOOGLE_OAUTH_LOGIN_URL = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_LOGIN_URL!;
 const GATEWAY_URL = process.env.NEXT_PUBLIC_GATEWAY_URL!;
+const GATEWAY_INTERNAL_URL = process.env.NEXT_INTERNAL_GATEWAY_URL ?? GATEWAY_URL;
 const GATEWAY_GRAPHQL_URL = `${GATEWAY_URL}/graphql`;
+const GATEWAY_GRAPHQL_INTERNAL_URL = `${GATEWAY_INTERNAL_URL}/graphql`;
 const GATEWAY_GRAPHQL_WS_URL = GATEWAY_GRAPHQL_URL.replace(/^http/, 'ws');
+const GATEWAY_GRAPHQL_INTERNAL_WS_URL = GATEWAY_GRAPHQL_INTERNAL_URL.replace(/^http/, 'ws');
 
 const isBrowser = (): boolean => globalThis.window !== undefined;
 
@@ -18,7 +21,7 @@ const normalizePath = (path: string, prefix?: string): string => {
 const resolveUrl = (path: string, prefix?: string): string => {
   const relativePath = normalizePath(path, prefix);
 
-  return isBrowser() ? relativePath : new URL(relativePath, GATEWAY_URL).toString();
+  return isBrowser() ? relativePath : new URL(relativePath, GATEWAY_INTERNAL_URL).toString();
 };
 
 const apiUrl = (path: string): string => resolveUrl(path, 'api');
@@ -40,7 +43,7 @@ export const APP_URLS = {
     photos: () => gatewayUrl('/photos'),
   },
   graphql: {
-    http: GATEWAY_GRAPHQL_URL,
-    ws: GATEWAY_GRAPHQL_WS_URL,
+    http: isBrowser() ? GATEWAY_GRAPHQL_URL : GATEWAY_GRAPHQL_INTERNAL_URL,
+    ws: isBrowser() ? GATEWAY_GRAPHQL_WS_URL : GATEWAY_GRAPHQL_INTERNAL_WS_URL,
   },
 } as const;

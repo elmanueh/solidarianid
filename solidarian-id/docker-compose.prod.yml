@@ -21,3 +21,8 @@ services:
     image: ${URI_REPO}/solidarianid-communities:latest
     ports:
       - "${COMMUNITIES_PORT}:3002"
+
+  frontend-app:
+    image: ${URI_REPO}/solidarianid-frontend:latest
+    ports:
+      - "4000:4000"

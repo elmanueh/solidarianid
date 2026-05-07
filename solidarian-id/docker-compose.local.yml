@@ -1,29 +1,29 @@
 services:
   postgres:
     ports:
-      - '${POSTGRES_PORT}:5432'
+      - "${POSTGRES_PORT}:5432"
     volumes:
       - ./scripts/init/postgres/00-create-databases.sql:/docker-entrypoint-initdb.d/00-create-databases.sql:ro
 
   mongo:
     ports:
-      - '${MONGO_PORT}:27017'
+      - "${MONGO_PORT}:27017"
     volumes:
       - ./scripts/init/mongo/00-seed-admins.js:/docker-entrypoint-initdb.d/00-seed-admins.js:ro
 
   kurrentdb:
     ports:
-      - '${KURRENTDB_PORT}:2113'
+      - "${KURRENTDB_PORT}:2113"
 
   kafka:
     ports:
-      - '${KAFKA_PORT}:9092'
+      - "${KAFKA_PORT}:9092"
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
     restart: unless-stopped
     ports:
-      - '8089:8080'
+      - "8089:8080"
     environment:
       - KAFKA_CLUSTERS_0_NAME=solidarian
       - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9093
@@ -39,7 +39,7 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - '8090:80'
+      - "8090:80"
     environment:
       PEXELS_API_KEY: ${PEXELS_API_KEY}
     networks:
@@ -50,19 +50,26 @@ services:
       context: .
       dockerfile: ./apps/admin/Dockerfile
     ports:
-      - '${ADMIN_PORT}:3000'
+      - "${ADMIN_PORT}:3000"
 
   users-app:
     build:
       context: .
       dockerfile: ./apps/users/Dockerfile
     ports:
-      - '${USERS_PORT}:3001'
+      - "${USERS_PORT}:3001"
 
   communities-app:
     build:
       context: .
       dockerfile: ./apps/communities/Dockerfile
     ports:
-      - '${COMMUNITIES_PORT}:3002'
-      - '${COMMUNITIES_GRPC_PORT:-50052}:50052'
+      - "${COMMUNITIES_PORT}:3002"
+      - "${COMMUNITIES_GRPC_PORT:-50052}:50052"
+
+  frontend-app:
+    build:
+      context: ../solidarian-frontend
+      dockerfile: dockerfile
+    ports:
+      - "4000:4000"

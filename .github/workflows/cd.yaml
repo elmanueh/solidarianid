@@ -17,10 +17,10 @@ permissions:
 
 env:
   AWS_REGION: eu-south-2
-  ECR_ADMIN_REPOSITORY: solidarianid/admin
-  ECR_USERS_REPOSITORY: solidarianid/users
-  ECR_COMMUNITIES_REPOSITORY: solidarianid/communities
-  ECR_FRONTEND_REPOSITORY: solidarianid/frontend
+  ECR_ADMIN_REPOSITORY: solidarianid-admin
+  ECR_USERS_REPOSITORY: solidarianid-users
+  ECR_COMMUNITIES_REPOSITORY: solidarianid-communities
+  ECR_FRONTEND_REPOSITORY: solidarianid-frontend
 
 jobs:
   cd:
@@ -153,7 +153,10 @@ jobs:
               "mkdir -p /home/ec2-user/composes",
               "aws s3 cp s3://${{env.S3_BUCKET_NAME}}/composes /home/ec2-user/composes --recursive --region ${{env.AWS_REGION}}",
               "cd /home/ec2-user/composes",
-              "docker compose --env-file /home/ec2-user/.env.solidarianid -f /home/ec2-user/composes/docker-compose.yml -f /home/ec2-user/composes/docker-compose.apps.yml -f /home/ec2-user/composes/docker-compose.prod.yml up -d --force-recreate --pull always"
+              "AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text --region ${{env.AWS_REGION}})",
+              "export ECR_REGISTRY=${AWS_ACCOUNT_ID}.dkr.ecr.${{env.AWS_REGION}}.amazonaws.com",
+              "aws ecr get-login-password --region ${{env.AWS_REGION}} | docker login --username AWS --password-stdin ${ECR_REGISTRY}",
+              "docker compose --env-file /home/ec2-user/.env.solidarianid -f /home/ec2-user/composes/docker-compose.yml -f /home/ec2-user/composes/docker-compose.apps.yml -f /home/ec2-user/composes/docker-compose.prod.yml up -d --force-recreate --pull always --remove-orphans"
             ]' \
             --query "Command.CommandId" \
             --output text)"

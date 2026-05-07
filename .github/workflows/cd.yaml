@@ -1,15 +1,26 @@
 name: CD - SolidarianID
+
 on:
   workflow_dispatch:
     inputs:
       is_cloud_deploy:
-        description: 'Deploy with cloud services'
+        description: "Deploy with cloud services"
         required: true
-        default: 'aws'
+        default: "aws"
         type: choice
         options:
           - aws
           - agnostic
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: eu-south-2
+  ECR_ADMIN_REPOSITORY: solidarianid/admin
+  ECR_USERS_REPOSITORY: solidarianid/users
+  ECR_COMMUNITIES_REPOSITORY: solidarianid/communities
+  ECR_FRONTEND_REPOSITORY: solidarianid/frontend
 
 jobs:
   cd:
@@ -18,13 +29,20 @@ jobs:
     environment: production
     env:
       AWS_REGION: eu-south-2
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      S3_BUCKET_NAME: dsn-bucket
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Generate image tag
         id: image-tag
@@ -33,83 +51,80 @@ jobs:
           IMAGE_TAG="${SHORT_SHA}-$(date +%s)"
           echo "tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
 
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_ACCESS_TOKEN }}
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build and push Docker images
         id: build-images
         working-directory: solidarian-id
         env:
           IMAGE_TAG: ${{ steps.image-tag.outputs.tag }}
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
           set -euo pipefail
 
           # Build all 3 apps
-          docker compose -f docker-compose.yml -f docker-compose.dev.yml -p deployment build admin-app users-app communities-app
+          docker compose -f docker-compose.yml -f docker-compose.apps.yml -p deployment build admin-app users-app communities-app
 
-          # Tag and push admin-app
-          docker tag deployment-admin-app:latest ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-admin:$IMAGE_TAG
-          docker tag deployment-admin-app:latest ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-admin:latest
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-admin:$IMAGE_TAG
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-admin:latest
+          docker tag deployment-admin-app:latest $REGISTRY/${{ env.ECR_ADMIN_REPOSITORY }}:$IMAGE_TAG
+          docker tag deployment-admin-app:latest $REGISTRY/${{ env.ECR_ADMIN_REPOSITORY }}:latest
+          docker push $REGISTRY/${{ env.ECR_ADMIN_REPOSITORY }}:$IMAGE_TAG
+          docker push $REGISTRY/${{ env.ECR_ADMIN_REPOSITORY }}:latest
 
-          # Tag and push users-app
-          docker tag deployment-users-app:latest ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-users:$IMAGE_TAG
-          docker tag deployment-users-app:latest ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-users:latest
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-users:$IMAGE_TAG
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-users:latest
+          docker tag deployment-users-app:latest $REGISTRY/${{ env.ECR_USERS_REPOSITORY }}:$IMAGE_TAG
+          docker tag deployment-users-app:latest $REGISTRY/${{ env.ECR_USERS_REPOSITORY }}:latest
+          docker push $REGISTRY/${{ env.ECR_USERS_REPOSITORY }}:$IMAGE_TAG
+          docker push $REGISTRY/${{ env.ECR_USERS_REPOSITORY }}:latest
 
-          # Tag and push communities-app
-          docker tag deployment-communities-app:latest ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-communities:$IMAGE_TAG
-          docker tag deployment-communities-app:latest ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-communities:latest
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-communities:$IMAGE_TAG
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-communities:latest
+          docker tag deployment-communities-app:latest $REGISTRY/${{ env.ECR_COMMUNITIES_REPOSITORY }}:$IMAGE_TAG
+          docker tag deployment-communities-app:latest $REGISTRY/${{ env.ECR_COMMUNITIES_REPOSITORY }}:latest
+          docker push $REGISTRY/${{ env.ECR_COMMUNITIES_REPOSITORY }}:$IMAGE_TAG
+          docker push $REGISTRY/${{ env.ECR_COMMUNITIES_REPOSITORY }}:latest
 
       - name: Build and push frontend image
         id: build-frontend-image
         env:
           IMAGE_TAG: ${{ steps.image-tag.outputs.tag }}
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
           set -euo pipefail
 
           docker build -f solidarian-frontend/dockerfile \
-            -t ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-frontend:$IMAGE_TAG \
-            -t ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-frontend:latest \
+            -t $REGISTRY/${{ env.ECR_FRONTEND_REPOSITORY }}:$IMAGE_TAG \
+            -t $REGISTRY/${{ env.ECR_FRONTEND_REPOSITORY }}:latest \
             solidarian-frontend
 
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-frontend:$IMAGE_TAG
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/solidarianid-frontend:latest
+          docker push $REGISTRY/${{ env.ECR_FRONTEND_REPOSITORY }}:$IMAGE_TAG
+          docker push $REGISTRY/${{ env.ECR_FRONTEND_REPOSITORY }}:latest
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: eu-south-2
+      - name: Upload docker-compose files to S3
+        working-directory: solidarian-id
+        run: |
+          aws s3 cp docker-compose.yml s3://${{ env.S3_BUCKET_NAME }}/composes/docker-compose.yml
+          aws s3 cp docker-compose.apps.yml s3://${{ env.S3_BUCKET_NAME }}/composes/docker-compose.apps.yml
+          aws s3 cp docker-compose.prod.yml s3://${{ env.S3_BUCKET_NAME }}/composes/docker-compose.prod.yml
 
       - name: Deploy Network Stack
-        working-directory: solidarian-id
+        working-directory: cloudformation
         run: |
           aws cloudformation deploy \
             --stack-name MyStackNetwork \
-            --template-file lab-network.yaml \
+            --template-file network.yaml \
             --capabilities CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND \
             --no-fail-on-empty-changeset
 
       - name: Deploy Application Stack
-        working-directory: solidarian-id
+        working-directory: cloudformation
         run: |
           aws cloudformation deploy \
             --stack-name MyStackApp \
-            --template-file stack.yaml \
+            --template-file apps.yaml \
             --parameter-overrides \
-              DockerHubUsername=${{ secrets.DOCKERHUB_USERNAME }} \
               AmazonLinuxAMIID=ami-02e50d15ca7664be9 \
-              ExistingEipAllocationId=eipalloc-086485758b47098be \
+              ExistingEipAllocationId=eipalloc-09ad354656919b6a5 \
               NetworkStackName=MyStackNetwork \
+              BucketName=${{ env.S3_BUCKET_NAME }} \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset
 
@@ -133,7 +148,13 @@ jobs:
           CMD_ID="$(aws ssm send-command \
             --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
-            --parameters 'commands=["cd /home/ec2-user && docker-compose --env-file /home/ec2-user/.env.solidarianid pull && docker-compose --env-file /home/ec2-user/.env.solidarianid up -d --force-recreate"]' \
+            --parameters 'commands=[
+              "set -e",
+              "mkdir -p /home/ec2-user/composes",
+              "aws s3 cp s3://${{env.S3_BUCKET_NAME}}/composes /home/ec2-user/composes --recursive --region ${{env.AWS_REGION}}",
+              "cd /home/ec2-user/composes",
+              "docker-compose --env-file /home/ec2-user/.env.solidarianid -f /home/ec2-user/composes/docker-compose.yml -f /home/ec2-user/composes/docker-compose.apps.yml -f /home/ec2-user/composes/docker-compose.prod.yml up -d --force-recreate --pull always"
+            ]' \
             --query "Command.CommandId" \
             --output text)"
 
@@ -150,6 +171,28 @@ jobs:
             aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID"
             exit 1
           fi
+
+      # deploy proxy
+      - name: Upload Nginx proxy template to S3
+        working-directory: deployment
+        run: |
+          aws s3 cp proxy/solidarian-http.conf.template \
+            s3://${{ env.S3_BUCKET_NAME }}/deployment/proxy/solidarian-http.conf.template
+
+      - name: Deploy Proxy Stack
+        working-directory: cloudformation
+        run: |
+          aws cloudformation deploy \
+            --stack-name MyStackProxy \
+            --template-file proxy.yaml \
+            --parameter-overrides \
+              NetworkStackName=MyStackNetwork \
+              SolidarianAppStackName=MyStackApp \
+              BucketName=${{ env.S3_BUCKET_NAME }} \
+              NginxTemplateKey=deployment/proxy/solidarian-http.conf.template \
+              InstanceType=t3.micro \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset
 
       - name: Get deployment URLs
         id: get-urls

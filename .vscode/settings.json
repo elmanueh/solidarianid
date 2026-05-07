@@ -1,6 +1,8 @@
 {
   "css.validate": false,
-  "css.customData": [".vscode/css-custom-data.json"],
+  "css.customData": [
+    ".vscode/css-custom-data.json"
+  ],
   "tailwindCSS.includeLanguages": {
     "plaintext": "css"
   },
@@ -26,7 +28,6 @@
     "!Or",
     "!Select"
   ],
-
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit",
     "source.organizeImports": "explicit"

@@ -1,0 +1,23 @@
+services:
+  postgres:
+    volumes:
+      - /home/ec2-user/database/postgres:/docker-entrypoint-initdb.d:ro
+
+  mongo:
+    volumes:
+      - /home/ec2-user/database/mongo:/docker-entrypoint-initdb.d:ro
+
+  admin-app:
+    image: ${DockerHubUsername}/solidarianid-admin:latest
+    ports:
+      - '${ADMIN_PORT}:3000'
+
+  users-app:
+    image: ${DockerHubUsername}/solidarianid-users:latest
+    ports:
+      - '${USERS_PORT}:3001'
+
+  communities-app:
+    image: ${DockerHubUsername}/solidarianid-communities:latest
+    ports:
+      - '${COMMUNITIES_PORT}:3002'

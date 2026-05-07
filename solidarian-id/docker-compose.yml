@@ -1,68 +1,53 @@
+name: solidarian-id
 services:
   postgres:
     image: postgres:16
-    container_name: solidarian_postgres_db
-    restart: always
-    ports:
-      - "${POSTGRES_PORT}:5432"
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_USERS_DB}
       POSTGRES_USERS_DB: ${POSTGRES_USERS_DB}
       POSTGRES_COMMUNITIES_DB: ${POSTGRES_COMMUNITIES_DB}
-      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --lc-collate=C.UTF-8 --lc-ctype=C.UTF-8"
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --lc-collate=C.UTF-8 --lc-ctype=C.UTF-8'
     volumes:
-      - ./data/postgres:/var/lib/postgresql/data
-      - ./scripts/init/postgres/00-create-databases.sql:/docker-entrypoint-initdb.d/00-create-databases.sql:ro
+      - postgres_data:/var/lib/postgresql/data
     networks:
       - solidarian_network
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -h 127.0.0.1",
-        ]
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -h 127.0.0.1']
       interval: 10s
       timeout: 5s
       retries: 5
 
   mongo:
     image: mongo@sha256:4b58ebcb1dc7a7b4e84cd8ce9098d48764ae4478876898ff9551acf2ac4a6a6d
-    container_name: solidarian_mongo_db
     restart: unless-stopped
-    ports:
-      - "${MONGO_PORT}:27017"
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
       MONGO_INITDB_DATABASE: ${MONGO_DB}
     volumes:
-      - ./data/mongodb:/data/db
-      - ./scripts/init/mongo/00-seed-admins.js:/docker-entrypoint-initdb.d/00-seed-admins.js:ro
+      - mongo_data:/data/db
+    networks:
+      - solidarian_network
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "mongosh --quiet --host 127.0.0.1 --username
-            \"$${MONGO_INITDB_ROOT_USERNAME}\" --password
-            \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin
-            --eval \"db.adminCommand('ping').ok\" | grep 1 >/dev/null",
+      test: [
+          'CMD-SHELL',
+          'mongosh --quiet --host 127.0.0.1
+          --username "$${MONGO_INITDB_ROOT_USERNAME}"
+          --password "$${MONGO_INITDB_ROOT_PASSWORD}"
+          --authenticationDatabase admin
+          --eval "db.adminCommand(''ping'').ok" | grep 1 >/dev/null',
         ]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 20s
-    networks:
-      - solidarian_network
 
   kurrentdb:
-    # kurrentplatform/kurrentdb:26.0
     image: kurrentplatform/kurrentdb@sha256:968525aaa6fc7011edd1d66259add70ac1d229a4a507b7557f495cacf748654f
-    container_name: solidarian_kurrentdb_db
     restart: unless-stopped
-    ports:
-      - "${KURRENTDB_PORT}:2113"
     environment:
       KURRENTDB_CLUSTER_SIZE: ${KURRENTDB_CLUSTER_SIZE}
       KURRENTDB_RUN_PROJECTIONS: ${KURRENTDB_RUN_PROJECTIONS}
@@ -71,30 +56,21 @@ services:
       KURRENTDB_INSECURE: ${KURRENTDB_INSECURE}
       KURRENTDB_ENABLE_ATOM_PUB_OVER_HTTP: ${KURRENTDB_ENABLE_ATOM_PUB_OVER_HTTP}
     volumes:
-      - ./data/kurrentdb:/var/lib/kurrentdb
-      - ./data/kurrentdb-logs:/var/log/kurrentdb
+      - kurrentdb_data:/var/lib/kurrentdb
+      - kurrentdb_logs:/var/log/kurrentdb
+    networks:
+      - solidarian_network
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "curl --fail --insecure
-            https://127.0.0.1:${KURRENTDB_PORT}/health/live || curl --fail
-            http://127.0.0.1:${KURRENTDB_PORT}/health/live || exit 1",
-        ]
+      test: ['CMD-SHELL', 'curl --fail http://127.0.0.1:2113/health/live || exit 1']
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 20s
-    networks:
-      - solidarian_network
 
   kafka:
     image: apache/kafka@sha256:0bc1bb2478f45b6cea78864df86acdc11e8df2c5172477819a4d12942cbe5d40
-    container_name: kafka
     hostname: kafka
-    restart: always
-    ports:
-      - "${KAFKA_PORT}:9092"
+    restart: unless-stopped
     environment:
       KAFKA_NODE_ID: ${KAFKA_NODE_ID}
       KAFKA_PROCESS_ROLES: ${KAFKA_PROCESS_ROLES}
@@ -108,11 +84,10 @@ services:
     networks:
       - solidarian_network
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server
-            127.0.0.1:9092 >/dev/null 2>&1 || exit 1",
+      test: [
+          'CMD-SHELL',
+          '/opt/kafka/bin/kafka-broker-api-versions.sh
+          --bootstrap-server 127.0.0.1:9092 >/dev/null 2>&1 || exit 1',
         ]
       interval: 10s
       timeout: 5s
@@ -124,56 +99,30 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
-    entrypoint: [ "/bin/bash", "-lc" ]
+    entrypoint: ['/bin/bash', '-lc']
     command: >
-      " set -e; BOOTSTRAP=kafka:9093;
+      "
+      set -e;
+      BOOTSTRAP=kafka:9093;
 
-      /opt/kafka/bin/kafka-topics.sh --bootstrap-server $$BOOTSTRAP --create
-      --if-not-exists --topic user-topic      --partitions 1
-      --replication-factor 1; /opt/kafka/bin/kafka-topics.sh --bootstrap-server
-      $$BOOTSTRAP --create --if-not-exists --topic request-topic   --partitions
-      1 --replication-factor 1; /opt/kafka/bin/kafka-topics.sh
-      --bootstrap-server $$BOOTSTRAP --create --if-not-exists --topic
-      community-topic --partitions 1 --replication-factor 1;
-      /opt/kafka/bin/kafka-topics.sh --bootstrap-server $$BOOTSTRAP --create
-      --if-not-exists --topic cause-topic     --partitions 1
-      --replication-factor 1; /opt/kafka/bin/kafka-topics.sh --bootstrap-server
-      $$BOOTSTRAP --create --if-not-exists --topic event-topic     --partitions
-      1 --replication-factor 1;
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server $$BOOTSTRAP --create --if-not-exists --topic user-topic      --partitions 1 --replication-factor 1;
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server $$BOOTSTRAP --create --if-not-exists --topic request-topic   --partitions 1 --replication-factor 1;
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server $$BOOTSTRAP --create --if-not-exists --topic community-topic --partitions 1 --replication-factor 1;
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server $$BOOTSTRAP --create --if-not-exists --topic cause-topic     --partitions 1 --replication-factor 1;
+      /opt/kafka/bin/kafka-topics.sh --bootstrap-server $$BOOTSTRAP --create --if-not-exists --topic event-topic     --partitions 1 --replication-factor 1;
 
-      echo 'Topics ready'; "
+      echo 'Topics ready';
+      "
     networks:
       - solidarian_network
-    restart: "no"
-
-  kafka-ui:
-    image: provectuslabs/kafka-ui:latest
-    container_name: solidarian_kafka_ui
-    restart: unless-stopped
-    ports:
-      - "8089:8080"
-    environment:
-      - KAFKA_CLUSTERS_0_NAME=solidarian
-      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9093
-    depends_on:
-      - kafka
-    networks:
-      - solidarian_network
-
-  nginx:
-    build:
-      context: ./apps/pasarela
-      dockerfile: Dockerfile
-    container_name: solidarian_proxy
-    restart: unless-stopped
-    ports:
-      - '8090:80'
-    environment:
-      PEXELS_API_KEY: ${PEXELS_API_KEY}
-    networks:
-      - solidarian_network
+    restart: 'no'
 
 networks:
   solidarian_network:
     driver: bridge
-    name: solidarian_network
+
+volumes:
+  postgres_data:
+  mongo_data:
+  kurrentdb_data:
+  kurrentdb_logs:

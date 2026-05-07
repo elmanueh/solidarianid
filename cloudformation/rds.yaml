@@ -1,0 +1,273 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: >-
+  SolidarianID Amazon RDS PostgreSQL stack. Provisions a private database
+  instance inside the VPC exported by the network stack and keeps the naming
+  aligned with the PostgreSQL variables from .env.production.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Networking
+        Parameters:
+          - NetworkStackName
+          - VpcCidrBlock
+      - Label:
+          default: Database
+        Parameters:
+          - DBInstanceIdentifier
+          - DatabaseName
+          - DBInstanceClass
+          - AllocatedStorage
+          - MaxAllocatedStorage
+          - BackupRetentionPeriod
+          - MultiAZ
+          - DeletionProtection
+      - Label:
+          default: Credentials
+        Parameters:
+          - MasterUsername
+    ParameterLabels:
+      NetworkStackName:
+        default: Network stack name
+      VpcCidrBlock:
+        default: VPC CIDR block
+      DBInstanceIdentifier:
+        default: DB instance identifier
+      DatabaseName:
+        default: Initial database name
+      DBInstanceClass:
+        default: Instance class
+      AllocatedStorage:
+        default: Initial storage (GiB)
+      MaxAllocatedStorage:
+        default: Maximum storage (GiB)
+      BackupRetentionPeriod:
+        default: Backup retention days
+      MultiAZ:
+        default: Multi-AZ
+      DeletionProtection:
+        default: Deletion protection
+      MasterUsername:
+        default: Master username
+
+Parameters:
+  NetworkStackName:
+    Description: Name of the CloudFormation stack that exports the VPC and subnet
+      identifiers.
+    Type: String
+    MinLength: 1
+    MaxLength: 255
+    Default: MyStackNetwork
+    AllowedPattern: "^[a-zA-Z][-a-zA-Z0-9]*$"
+
+  VpcCidrBlock:
+    Description: CIDR block of the SolidarianID VPC used for inbound database access.
+    Type: String
+    Default: 10.0.0.0/16
+
+  DBInstanceIdentifier:
+    Description: RDS database instance identifier.
+    Type: String
+    Default: solidarianid-postgres
+    MinLength: 1
+    MaxLength: 63
+
+  DatabaseName:
+    Description: Main PostgreSQL database created with the instance. Matches
+      POSTGRES_DB from .env.production.
+    Type: String
+    Default: solidarian_db
+    MinLength: 1
+    MaxLength: 63
+
+  DBInstanceClass:
+    Description: RDS instance class for the PostgreSQL database.
+    Type: String
+    Default: db.t3.micro
+
+  AllocatedStorage:
+    Description: Initial storage in GiB.
+    Type: Number
+    Default: 20
+    MinValue: 20
+    MaxValue: 1024
+
+  MaxAllocatedStorage:
+    Description: Maximum storage in GiB for autoscaling.
+    Type: Number
+    Default: 100
+    MinValue: 20
+    MaxValue: 300
+
+  BackupRetentionPeriod:
+    Description: Automated backup retention in days.
+    Type: Number
+    Default: 7
+    MinValue: 1
+    MaxValue: 35
+
+  MultiAZ:
+    Description: Enable Multi-AZ deployment.
+    Type: String
+    Default: false
+    AllowedValues:
+      - true
+      - false
+
+  DeletionProtection:
+    Description: Protect the database from accidental deletion.
+    Type: String
+    Default: true
+    AllowedValues:
+      - true
+      - false
+
+  MasterUsername:
+    Description: Master username for the PostgreSQL instance.
+    Type: String
+    Default: postgres_user
+    MinLength: 1
+    MaxLength: 16
+
+Conditions:
+  UseMultiAZ:
+    Fn::Equals:
+      - !Ref MultiAZ
+      - true
+  UseDeletionProtection:
+    Fn::Equals:
+      - !Ref DeletionProtection
+      - true
+
+Resources:
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for SolidarianID PostgreSQL RDS
+      VpcId:
+        Fn::ImportValue: !Sub ${NetworkStackName}-VPCID
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          CidrIp: !Ref VpcCidrBlock
+          Description: PostgreSQL access from the SolidarianID VPC
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: SolidarianID-RDS-SG
+        - Key: App
+          Value: SolidarianID
+
+  DatabaseSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Subnet group for the SolidarianID PostgreSQL instance
+      SubnetIds:
+        - Fn::ImportValue: !Sub ${NetworkStackName}-SubnetA-ID
+        - Fn::ImportValue: !Sub ${NetworkStackName}-SubnetB-ID
+      Tags:
+        - Key: Name
+          Value: SolidarianID-RDS-SubnetGroup
+        - Key: App
+          Value: SolidarianID
+
+  MasterUserSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub ${AWS::StackName}/rds-master-credentials
+      Description: Master credentials for the SolidarianID PostgreSQL instance.
+      GenerateSecretString:
+        SecretStringTemplate: !Sub "{\"username\":\"${MasterUsername}\"}"
+        GenerateStringKey: password
+        PasswordLength: 32
+        ExcludeCharacters: "\"@/\\\\"
+
+  PostgresDatabase:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: !Ref DBInstanceIdentifier
+      DBName: !Ref DatabaseName
+      DBInstanceClass: !Ref DBInstanceClass
+      Engine: postgres
+      AllocatedStorage: !Ref AllocatedStorage
+      MaxAllocatedStorage: !Ref MaxAllocatedStorage
+      MasterUsername: !Ref MasterUsername
+      MasterUserPassword: !Sub "{{resolve:secretsmanager:${MasterUserSecret}:SecretString:password}}"
+      DBSubnetGroupName: !Ref DatabaseSubnetGroup
+      VPCSecurityGroups:
+        - !Ref DatabaseSecurityGroup
+      PubliclyAccessible: true
+      MultiAZ:
+        Fn::If:
+          - UseMultiAZ
+          - true
+          - false
+      DeletionProtection:
+        Fn::If:
+          - UseDeletionProtection
+          - true
+          - false
+      StorageEncrypted: true
+      StorageType: gp3
+      BackupRetentionPeriod: !Ref BackupRetentionPeriod
+      AutoMinorVersionUpgrade: true
+      CopyTagsToSnapshot: true
+      Port: 5432
+      EnableCloudwatchLogsExports:
+        - postgresql
+      PreferredBackupWindow: 03:00-04:00
+      PreferredMaintenanceWindow: sun:04:00-sun:05:00
+      Tags:
+        - Key: Name
+          Value: SolidarianID-Postgres
+        - Key: App
+          Value: SolidarianID
+
+Outputs:
+  DatabaseEndpointAddress:
+    Description: PostgreSQL endpoint host.
+    Value: !GetAtt PostgresDatabase.Endpoint.Address
+    Export:
+      Name: !Sub "${AWS::StackName}-DatabaseEndpointAddress"
+
+  DatabaseEndpointPort:
+    Description: PostgreSQL endpoint port.
+    Value: !GetAtt PostgresDatabase.Endpoint.Port
+    Export:
+      Name: !Sub "${AWS::StackName}-DatabaseEndpointPort"
+
+  DatabaseName:
+    Description: Initial PostgreSQL database name (solidarian_db).
+    Value: !Ref DatabaseName
+    Export:
+      Name: !Sub "${AWS::StackName}-DatabaseName"
+
+  MasterUsername:
+    Description: PostgreSQL master username.
+    Value: !Ref MasterUsername
+    Export:
+      Name: !Sub "${AWS::StackName}-MasterUsername"
+
+  DatabaseSecurityGroupId:
+    Description: Security group ID for PostgreSQL access.
+    Value: !Ref DatabaseSecurityGroup
+    Export:
+      Name: !Sub "${AWS::StackName}-DatabaseSecurityGroupId"
+
+  DatabaseSubnetGroupName:
+    Description: DB subnet group name.
+    Value: !Ref DatabaseSubnetGroup
+    Export:
+      Name: !Sub "${AWS::StackName}-DatabaseSubnetGroupName"
+
+  MasterUserSecretArn:
+    Description: ARN of the generated PostgreSQL master secret.
+    Value: !Ref MasterUserSecret
+    Export:
+      Name: !Sub "${AWS::StackName}-MasterUserSecretArn"

@@ -15,12 +15,11 @@ const nextConfig = {
   },
   async rewrites() {
     const gatewayUrl = process.env.NEXT_INTERNAL_GATEWAY_URL;
-    const buildBaseURL = url => (url.includes('api.') ? url : `${url}/api`);
 
     return [
       {
         source: '/api/:path*',
-        destination: `${buildBaseURL(gatewayUrl)}/:path*`,
+        destination: `${gatewayUrl}/api/:path*`,
       },
       {
         source: '/photos',

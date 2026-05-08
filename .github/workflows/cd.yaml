@@ -90,7 +90,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          docker build -f solidarian-frontend/dockerfile \
+          docker build -f solidarian-frontend/Dockerfile \
             -t $REGISTRY/${{ env.ECR_FRONTEND_REPOSITORY }}:$IMAGE_TAG \
             -t $REGISTRY/${{ env.ECR_FRONTEND_REPOSITORY }}:latest \
             solidarian-frontend

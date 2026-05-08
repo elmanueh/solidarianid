@@ -14,12 +14,13 @@ const nextConfig = {
     root: projectRoot,
   },
   async rewrites() {
-    const gatewayUrl = process.env.NEXT_INTERNAL_GATEWAY_URL ?? process.env.NEXT_PUBLIC_GATEWAY_URL ?? '';
+    const gatewayUrl = process.env.NEXT_INTERNAL_GATEWAY_URL;
+    const buildBaseURL = url => (url.includes('api.') ? url : `${url}/api`);
 
     return [
       {
         source: '/api/:path*',
-        destination: `${gatewayUrl}/api/:path*`,
+        destination: `${buildBaseURL(gatewayUrl)}/:path*`,
       },
       {
         source: '/photos',

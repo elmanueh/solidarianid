@@ -8,6 +8,7 @@ import { ActionCreatedEvent } from '@app/communities/shared/domain/events/action
 import { CauseCreatedEvent } from '@app/communities/shared/domain/events/cause-created.event';
 import { RequestStatusChangedEvent } from '@app/communities/shared/domain/events/request-status-changed.event';
 import { RealtimeNotificationsPublisherPort } from '@app/communities/shared/domain/ports/realtime-notifications.publisher.port';
+import { RequestStatusChangedPayload } from '@app/communities/shared/infrastructure/presentation/controllers/graphql/subscriptions/request-status-changed.payload';
 import { Inject, Injectable } from '@nestjs/common';
 import { PubSubEngine } from 'graphql-subscriptions';
 
@@ -26,6 +27,17 @@ export class GraphqlRealtimeNotificationsPublisherAdapter extends RealtimeNotifi
   }
 
   async publishRequestStatusChanged(event: RequestStatusChangedEvent): Promise<void> {
-    await this.pubSub.publish(REQUEST_STATUS_CHANGED_TOPIC, { requestStatusChanged: event });
+    const requestStatusChanged: RequestStatusChangedPayload = {
+      id: event.id,
+      userId: event.userId,
+      type: event.requestType,
+      name: event.name,
+      description: event.description,
+      status: event.status,
+      reason: event.reason,
+      createdEntityId: event.createdEntityId,
+    };
+
+    await this.pubSub.publish(REQUEST_STATUS_CHANGED_TOPIC, { requestStatusChanged });
   }
 }

@@ -19,7 +19,7 @@ server {
   }
 }
 
-# Frontend
+# Frontend Nextjs
 server {
   listen 443 ssl;
   http2 on;
@@ -39,8 +39,33 @@ server {
   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
   proxy_set_header X-Forwarded-Proto $scheme;
 
-  location ~ ^/api/?(.*)$ {
-    return 308 https://api.${DOMAIN_NAME}/$1$is_args$args;
+  location = /api/photos {
+
+    proxy_hide_header Access-Control-Allow-Origin;
+    proxy_hide_header Access-Control-Allow-Methods;
+    proxy_hide_header Access-Control-Allow-Headers;
+    proxy_hide_header Access-Control-Allow-Credentials;
+    
+    add_header Access-Control-Allow-Origin "*" always;
+    add_header Access-Control-Allow-Methods 'GET, OPTIONS' always;
+    add_header Access-Control-Allow-Headers "Content-Type, Authorization" always;
+
+    if ($request_method = OPTIONS) {
+      return 204;
+    }
+
+    proxy_ssl_server_name on;
+    proxy_set_header Host api.pexels.com;
+    proxy_set_header Authorization "${PEXELS_API_KEY}";
+    proxy_pass https://api.pexels.com/v1/search;
+  }
+
+  location ~ ^/api/(users|auth)(/|$) {
+    proxy_pass http://${BACKEND_PRIVATE_IP}:3001$request_uri;
+  }
+
+  location ~ ^/api/(communities|causes|actions|requests|community-requests|cause-requests|action-requests|subscriptions)(/|$) {
+    proxy_pass http://${BACKEND_PRIVATE_IP}:3002$request_uri;
   }
 
   location = /graphql {

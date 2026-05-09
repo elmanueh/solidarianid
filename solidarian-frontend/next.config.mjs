@@ -22,8 +22,8 @@ const nextConfig = {
         destination: `${gatewayUrl}/api/:path*`,
       },
       {
-        source: '/photos',
-        destination: `${gatewayUrl}/photos`,
+        source: '/api/photos',
+        destination: `${gatewayUrl}/api/photos`,
       },
       {
         source: '/graphql',

@@ -16,7 +16,7 @@ export const APP_URLS = {
     googleOauthLogin: resolveUrl('/api/auth/google/login'),
   },
   gateway: {
-    photos: () => resolveUrl('/photos'),
+    photos: () => resolveUrl('/api/photos'),
   },
   graphql: {
     http: resolveUrl('/graphql'),

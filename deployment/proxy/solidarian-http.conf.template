@@ -39,8 +39,8 @@ server {
   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
   proxy_set_header X-Forwarded-Proto $scheme;
 
-  location /api/ {
-    proxy_pass https://api.${DOMAIN_NAME}/;
+  location ~ ^/api/?(.*)$ {
+    return 308 https://api.${DOMAIN_NAME}/$1$is_args$args;
   }
 
   location / {
@@ -109,11 +109,11 @@ server {
   }
 
   location ~ ^/(users|auth)(/|$) {
-    proxy_pass http://${BACKEND_PRIVATE_IP}:3001/api/$1$is_args$args;
+    proxy_pass http://${BACKEND_PRIVATE_IP}:3001/api$request_uri;
   }
 
   location ~ ^/(communities|causes|actions|requests|community-requests|cause-requests|action-requests|subscriptions)(/|$) {
-    proxy_pass http://${BACKEND_PRIVATE_IP}:3002/api/$1$is_args$args;
+    proxy_pass http://${BACKEND_PRIVATE_IP}:3002/api$request_uri;
   }
 
   location = /graphql {

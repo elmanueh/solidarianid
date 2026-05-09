@@ -14,7 +14,7 @@ const nextConfig = {
     root: projectRoot,
   },
   async rewrites() {
-    const gatewayUrl = process.env.NEXT_INTERNAL_GATEWAY_URL;
+    const gatewayUrl = process.env.NEXT_INTERNAL_GATEWAY_URL || '';
 
     return [
       {

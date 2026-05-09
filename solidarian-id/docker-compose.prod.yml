@@ -10,19 +10,19 @@ services:
   admin-app:
     image: ${URI_REPO}/solidarianid-admin:latest
     ports:
-      - "${ADMIN_PORT}:3000"
+      - '${ADMIN_PORT}:3000'
 
   users-app:
     image: ${URI_REPO}/solidarianid-users:latest
     ports:
-      - "${USERS_PORT}:3001"
+      - '${USERS_PORT}:3001'
 
   communities-app:
     image: ${URI_REPO}/solidarianid-communities:latest
     ports:
-      - "${COMMUNITIES_PORT}:3002"
+      - '${COMMUNITIES_PORT}:3002'
 
   frontend-app:
     image: ${URI_REPO}/solidarianid-frontend:latest
     ports:
-      - "4000:4000"
+      - '4000:4000'

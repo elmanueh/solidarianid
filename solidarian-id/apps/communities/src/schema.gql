@@ -97,7 +97,9 @@ type RequestStatusChangedEvent {
   createdEntityId: ID
 }
 
-"""Date custom scalar type"""
+"""
+Date custom scalar type
+"""
 scalar Date
 
 type Query {

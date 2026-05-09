@@ -104,7 +104,7 @@ Resources:
       IamInstanceProfile: !Ref ProxyInstanceProfile
       KeyName: solidarian-keypair
       InstanceType: !Ref InstanceType
-      ImageId: !FindInMap [ Constants, Instance, AmiId ]
+      ImageId: !FindInMap [Constants, Instance, AmiId]
 
       NetworkInterfaces:
         - GroupSet:
@@ -126,6 +126,7 @@ Resources:
           Fn::Sub:
             - |
               #!/bin/bash -e
+              set -euo pipefail
 
               REGION="${AWS::Region}"
               BACKEND_PRIVATE_IP="${BackendPrivateIp}"
@@ -136,9 +137,34 @@ Resources:
               NGINX_CONF_PATH="/etc/nginx/conf.d/solidarian-http.conf"
 
               apt update && apt upgrade -y
-              apt install -y awscli jq gettext nginx
+              apt install -y awscli jq gettext nginx python3 openssl
 
               mkdir -p "$SSL_DIR"
+
+              normalize_pem() {
+                python3 -c '
+              import re, sys, textwrap
+
+              s = sys.stdin.read().strip()
+              s = s.replace("\\n", "\n").replace("\r", "")
+
+              pattern = re.compile(r"-----BEGIN ([^-]+)-----(.*?)-----END \1-----", re.S)
+              matches = pattern.findall(s)
+
+              if not matches:
+                  sys.stderr.write("No PEM blocks found\n")
+                  sys.exit(1)
+
+              for pem_type, body in matches:
+                  body = re.sub(r"\s+", "", body)
+
+                  print(f"-----BEGIN {pem_type}-----")
+                  for line in textwrap.wrap(body, 64):
+                      print(line)
+                  print(f"-----END {pem_type}-----")
+                  print()
+              '
+              }
 
               aws s3 cp \
                 "s3://${BucketName}/${NginxTemplateKey}" \
@@ -151,20 +177,15 @@ Resources:
                 --output text \
                 --region "$REGION")
 
-              echo "$PROXY_SECRET_JSON" | jq -r '.CERTIFICATE_SSL_PUBLIC' > "$SSL_DIR/fullchain.pem"
-              echo "$PROXY_SECRET_JSON" | jq -r '.CERTIFICATE_SSL_PRIVATE' > "$SSL_DIR/privkey.pem"
+              echo "$PROXY_SECRET_JSON" \
+                | jq -r '.CERTIFICATE_SSL_PUBLIC' \
+                | normalize_pem \
+                > "$SSL_DIR/fullchain.pem"
 
-              # 1. Fullchain - Inicio
-              sed -i 's/-----BEGIN CERTIFICATE----- /-----BEGIN CERTIFICATE-----\n/' /etc/nginx/ssl/solidarianid/fullchain.pem
-
-              # 2. Fullchain - Fin
-              sed -i 's/ -----END CERTIFICATE-----/\n-----END CERTIFICATE-----/' /etc/nginx/ssl/solidarianid/fullchain.pem
-
-              # 3. Privkey - Inicio
-              sed -i 's/-----BEGIN RSA PRIVATE KEY----- /-----BEGIN RSA PRIVATE KEY-----\n/' /etc/nginx/ssl/solidarianid/privkey.pem
-
-              # 4. Privkey - Fin
-              sed -i 's/ -----END RSA PRIVATE KEY-----/\n-----END RSA PRIVATE KEY-----/' /etc/nginx/ssl/solidarianid/privkey.pem
+              echo "$PROXY_SECRET_JSON" \
+                | jq -r '.CERTIFICATE_SSL_PRIVATE' \
+                | normalize_pem \
+                > "$SSL_DIR/privkey.pem"
 
               export PEXELS_API_KEY
               PEXELS_API_KEY=$(echo "$PROXY_SECRET_JSON" | jq -r '.PEXELS_API_KEY // ""')
@@ -174,6 +195,10 @@ Resources:
 
               chmod 644 "$SSL_DIR/fullchain.pem"
               chmod 600 "$SSL_DIR/privkey.pem"
+
+              # Validaciones útiles
+              openssl x509 -in "$SSL_DIR/fullchain.pem" -noout -subject -issuer
+              openssl rsa -in "$SSL_DIR/privkey.pem" -check -noout || openssl pkey -in "$SSL_DIR/privkey.pem" -check -noout
 
               rm -f /etc/nginx/conf.d/default.conf
 
@@ -186,7 +211,7 @@ Resources:
               systemctl enable nginx
               systemctl restart nginx
 
-            - ProxySecretName: !FindInMap [ Constants, Proxy, SecretName ]
+            - ProxySecretName: !FindInMap [Constants, Proxy, SecretName]
               BackendPrivateIp:
                 Fn::ImportValue:
                   Fn::Sub: "${SolidarianAppStackName}-WebServerPrivateIp"
@@ -194,7 +219,7 @@ Resources:
   ProxyElasticIpAssociation:
     Type: AWS::EC2::EIPAssociation
     Properties:
-      AllocationId: !FindInMap [ Constants, Proxy, EIP ]
+      AllocationId: !FindInMap [Constants, Proxy, EIP]
       InstanceId: !Ref ProxyInstance
 
 Outputs:
@@ -214,4 +239,4 @@ Outputs:
     Description: Public HTTPS URL of the proxy
     Value: !Sub
       - "https://${DomainName}"
-      - DomainName: !FindInMap [ Constants, Proxy, DomainName ]
+      - DomainName: !FindInMap [Constants, Proxy, DomainName]

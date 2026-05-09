@@ -27,7 +27,7 @@ const nextConfig = {
       },
       {
         source: '/graphql',
-        destination: `${gatewayUrl}/api/graphql`,
+        destination: `${gatewayUrl}/graphql`,
       },
     ];
   },

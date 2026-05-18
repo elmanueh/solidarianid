@@ -52,19 +52,19 @@ import z from 'zod';
 const registerFormSchema = z.object({
   fullName: z
     .string()
-    .min(FULLNAME_MIN_LENGTH, `Full name must be at least ${FULLNAME_MIN_LENGTH} characters long.`)
-    .max(FULLNAME_MAX_LENGTH, `Full name must not exceed ${FULLNAME_MAX_LENGTH} characters.`)
-    .regex(FULLNAME_REGEX, 'Full name must contain only letters and spaces.'),
+    .min(FULLNAME_MIN_LENGTH, `El nombre completo debe tener al menos ${FULLNAME_MIN_LENGTH} caracteres.`)
+    .max(FULLNAME_MAX_LENGTH, `El nombre completo no debe exceder ${FULLNAME_MAX_LENGTH} caracteres.`)
+    .regex(FULLNAME_REGEX, 'El nombre completo debe contener solo letras y espacios.'),
 
   username: z
     .string()
-    .min(USERNAME_MIN_LENGTH, `Username must be at least ${USERNAME_MIN_LENGTH} characters long.`)
-    .max(USERNAME_MAX_LENGTH, `Username must not exceed ${USERNAME_MAX_LENGTH} characters.`)
-    .regex(USERNAME_REGEX, 'Username must contain only letters and numbers.'),
+    .min(USERNAME_MIN_LENGTH, `El nombre de usuario debe tener al menos ${USERNAME_MIN_LENGTH} caracteres.`)
+    .max(USERNAME_MAX_LENGTH, `El nombre de usuario no debe exceder ${USERNAME_MAX_LENGTH} caracteres.`)
+    .regex(USERNAME_REGEX, 'El nombre de usuario debe contener solo letras y números.'),
 
   password: z
     .string()
-    .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters long.`)
+    .min(PASSWORD_MIN_LENGTH, `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`)
     .regex(
       PASSWORD_COMPLEXITY_REGEX,
       'La contraseña debe contener al menos una letra mayúscula, una letra minúscula, un número y un carácter especial.'
@@ -72,13 +72,13 @@ const registerFormSchema = z.object({
 
   city: z
     .string()
-    .min(CITY_MIN_LENGTH, `City must be at least ${CITY_MIN_LENGTH} characters long.`)
-    .max(CITY_MAX_LENGTH, `City must not exceed ${CITY_MAX_LENGTH} characters.`),
+    .min(CITY_MIN_LENGTH, `La ciudad debe tener al menos ${CITY_MIN_LENGTH} caracteres.`)
+    .max(CITY_MAX_LENGTH, `La ciudad no debe exceder ${CITY_MAX_LENGTH} caracteres.`),
 
   countryCode: z
     .string()
-    .length(COUNTRY_CODE_LENGTH, 'Select a country.')
-    .regex(COUNTRY_CODE_REGEX, 'Country code must be a valid ISO 3166-1 alpha-2 code (e.g., ES, US, MX).'),
+    .length(COUNTRY_CODE_LENGTH, 'Selecciona un país.')
+    .regex(COUNTRY_CODE_REGEX, 'El código de país debe ser un código ISO 3166-1 alpha-2 válido (p. ej., ES, US, MX).'),
 });
 
 type RegisterFormData = z.infer<typeof registerFormSchema>;

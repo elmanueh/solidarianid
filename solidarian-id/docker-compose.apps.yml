@@ -1,12 +1,6 @@
 services:
   admin-app:
-    build:
-      context: .
-      dockerfile: ./apps/admin/Dockerfile
-    container_name: solidarian_admin_app
     restart: unless-stopped
-    ports:
-      - "${ADMIN_PORT}:3000"
     environment:
       - NODE_ENV=${NODE_ENV}
       - MONGO_HOST=${MONGO_HOST}
@@ -35,13 +29,7 @@ services:
       - solidarian_network
 
   users-app:
-    build:
-      context: .
-      dockerfile: ./apps/users/Dockerfile
-    container_name: solidarian_users_app
     restart: unless-stopped
-    ports:
-      - "${USERS_PORT}:3001"
     environment:
       - NODE_ENV=${NODE_ENV}
       - IN_DOCKER=true
@@ -80,14 +68,7 @@ services:
       - solidarian_network
 
   communities-app:
-    build:
-      context: .
-      dockerfile: ./apps/communities/Dockerfile
-    container_name: solidarian_communities_app
     restart: unless-stopped
-    ports:
-      - "${COMMUNITIES_PORT}:3002"
-      - "${COMMUNITIES_GRPC_PORT:-50052}:50052"
     environment:
       - NODE_ENV=${NODE_ENV}
       - IN_DOCKER=true
@@ -116,5 +97,20 @@ services:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully
+    networks:
+      - solidarian_network
+
+  frontend-app:
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - NEXT_PUBLIC_GATEWAY_URL=${NEXT_PUBLIC_GATEWAY_URL}
+      - NEXT_INTERNAL_GATEWAY_URL=${NEXT_INTERNAL_GATEWAY_URL}
+      - NEXT_PUBLIC_VAPID_PUBLIC_KEY=${NEXT_PUBLIC_VAPID_PUBLIC_KEY}
+    depends_on:
+      users-app:
+        condition: service_started
+      communities-app:
+        condition: service_started
     networks:
       - solidarian_network

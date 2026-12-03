@@ -1,0 +1,55 @@
+# Dependencies (keep lock files and package.json for reproducible builds)
+node_modules
+.pnpm-store
+# Keep these for Docker:
+# pnpm-lock.yaml
+# package.json
+# package-lock.json
+# yarn.lock
+
+# Build artifacts
+.next
+out
+dist
+build
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE and editor files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-project
+*.sublime-workspace
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Testing
+coverage
+.nyc_output
+
+# Misc
+.eslintcache
+.cache
+*.tsbuildinfo
+.turbo
+
+# Documentation
+README.md
+docs

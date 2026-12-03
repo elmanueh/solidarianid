@@ -1,0 +1,248 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: >-
+  SolidarianID Stack: EC2 instance with Docker for running 3 NestJS
+  microservices (admin, users, communities) with PostgreSQL, MongoDB and Kafka.
+  In addition, it includes a NextJS frontend application.
+
+Parameters:
+  NetworkStackName:
+    Description: >-
+      Name of an active CloudFormation stack that contains the networking
+      resources, such as the VPC and subnet that will be used in this stack.
+    Type: String
+    MinLength: 1
+    MaxLength: 255
+    AllowedPattern: "^[a-zA-Z][-a-zA-Z0-9]*$"
+    Default: MyStackNetwork
+
+  AmazonLinuxAMIID:
+    Type: AWS::EC2::Image::Id
+
+  ExistingEipAllocationId:
+    Type: String
+
+  BucketName:
+    Description: S3 bucket name for storing docker-compose files
+    Type: String
+
+Resources:
+  WebServerInstance:
+    Type: AWS::EC2::Instance
+    Metadata:
+      "AWS::CloudFormation::Init":
+        configSets:
+          All:
+            - ConfigureSampleApp
+        ConfigureSampleApp:
+          packages:
+            yum:
+              docker: []
+          services:
+            sysvinit:
+              docker:
+                enabled: true
+                ensureRunning: true
+
+    Properties:
+      IamInstanceProfile: !Ref WebServerInstanceProfile
+      KeyName: solidarian-keypair
+      InstanceType: t3.large
+      ImageId: !Ref AmazonLinuxAMIID
+      NetworkInterfaces:
+        - GroupSet:
+            - !Ref WebServerSecurityGroup
+          AssociatePublicIpAddress: true
+          DeviceIndex: 0
+          DeleteOnTermination: true
+          SubnetId:
+            Fn::ImportValue: !Sub ${NetworkStackName}-SubnetA-ID
+      Tags:
+        - Key: Name
+          Value: SolidarianID-WebServer
+        - Key: App
+          Value: SolidarianID
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash -e
+          trap '/opt/aws/bin/cfn-signal -e $? --stack ${AWS::StackName} --resource WebServerInstance --region ${AWS::Region}' EXIT
+
+          yum update -y aws-cfn-bootstrap
+          # Install the files and packages from the metadata
+          /opt/aws/bin/cfn-init -v --stack ${AWS::StackName} --resource WebServerInstance --configsets All --region ${AWS::Region}
+
+          yum install -y jq awscli
+
+          # Instalamos Docker Compose v2 como plugin: docker compose
+          mkdir -p /usr/local/lib/docker/cli-plugins
+          curl -SL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64" -o /usr/local/lib/docker/cli-plugins/docker-compose
+          chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+          usermod -aG docker ec2-user
+
+          # Obtenemos las credenciales desde AWS Secrets Manager
+          SECRET_JSON=$(aws secretsmanager get-secret-value \
+            --secret-id "prod/solidarianid" \
+            --query SecretString \
+            --output text \
+            --region ${AWS::Region})
+
+          echo "$SECRET_JSON" | jq -r 'to_entries | map("\(.key)=\(.value|tostring)") | .[]' > /home/ec2-user/.env.solidarianid
+
+          chown ec2-user:ec2-user /home/ec2-user/.env.solidarianid
+          chmod 600 /home/ec2-user/.env.solidarianid
+
+          # Descargamos los datos de prueba de un bucket S3
+          mkdir -p /home/ec2-user/database
+          aws s3 cp s3://${BucketName} /home/ec2-user/database --recursive --exclude "*" --include "mongo/*" --include "postgres/*" --region ${AWS::Region}
+          chown -R ec2-user:ec2-user /home/ec2-user/database
+
+    CreationPolicy:
+      ResourceSignal:
+        Timeout: PT10M
+
+  WebServerEIPAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !Ref ExistingEipAllocationId
+      InstanceId: !Ref WebServerInstance
+
+  WebServerInstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: ReadSolidarianSecrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:prod/solidarianid*
+        - PolicyName: S3ReadAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                Resource:
+                  - !Sub arn:aws:s3:::${BucketName}
+                  - !Sub arn:aws:s3:::${BucketName}/*
+        - PolicyName: ECRReadAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ecr:GetAuthorizationToken
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:BatchGetImage
+                Resource:
+                  - !Sub arn:aws:ecr:${AWS::Region}:${AWS::AccountId}:repository/solidarianid-*
+      Tags:
+        - Key: Name
+          Value: SolidarianID-EC2-Role
+        - Key: App
+          Value: SolidarianID
+
+  WebServerInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref WebServerInstanceRole
+
+  DiskVolume:
+    Type: AWS::EC2::Volume
+    Properties:
+      Size: 20
+      AvailabilityZone: !GetAtt WebServerInstance.AvailabilityZone
+      Tags:
+        - Key: Name
+          Value: SolidarianID-DataVolume
+        - Key: App
+          Value: SolidarianID
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+
+  DiskMountPoint:
+    Type: AWS::EC2::VolumeAttachment
+    Properties:
+      InstanceId: !Ref WebServerInstance
+      VolumeId: !Ref DiskVolume
+      Device: /dev/sdh
+
+  WebServerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for SolidarianID microservices
+      VpcId:
+        Fn::ImportValue: !Sub ${NetworkStackName}-VPCID
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+          Description: SSH access
+        - IpProtocol: tcp
+          FromPort: 3000
+          ToPort: 3002
+          CidrIp: 0.0.0.0/0
+          Description: NestJS microservices (admin, users, communities)
+        - IpProtocol: tcp
+          FromPort: 4000
+          ToPort: 4000
+          CidrIp: 0.0.0.0/0
+          Description: NextJS frontend
+      Tags:
+        - Key: Name
+          Value: SolidarianID-SecurityGroup
+        - Key: App
+          Value: SolidarianID
+
+Outputs:
+  AdminURL:
+    Description: URL of the admin application
+    Value: !Sub "http://${WebServerInstance.PublicDnsName}:3000"
+
+  UsersURL:
+    Description: URL of the users microservice
+    Value: !Sub "http://${WebServerInstance.PublicDnsName}:3001"
+
+  CommunitiesURL:
+    Description: URL of the communities microservice
+    Value: !Sub "http://${WebServerInstance.PublicDnsName}:3002"
+
+  FrontendURL:
+    Description: URL of the NextJS frontend
+    Value: !Sub "http://${WebServerInstance.PublicDnsName}:4000"
+
+  WebServerPrivateIp:
+    Description: Private IP of the SolidarianID backend EC2
+    Value: !GetAtt WebServerInstance.PrivateIp
+    Export:
+      Name: !Sub "${AWS::StackName}-WebServerPrivateIp"
+
+  WebServerSecurityGroupId:
+    Description: Security Group ID of the SolidarianID backend EC2
+    Value: !Ref WebServerSecurityGroup
+    Export:
+      Name: !Sub "${AWS::StackName}-WebServerSecurityGroupId"
+
+  WebServerEIPAssociation:
+    Description: EIP association of the backend EC2
+    Value: !Ref WebServerEIPAssociation
+    Export:
+      Name: !Sub "${AWS::StackName}-WebServerEIPAssociation"

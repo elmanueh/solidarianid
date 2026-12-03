@@ -11,7 +11,7 @@ type RetriableRequestConfig = AxiosRequestConfig & {
   _skipLoginRedirect?: boolean;
 };
 
-const API_BASE_URL = '/api';
+const API_BASE_URL = `${process.env.NEXT_PUBLIC_GATEWAY_URL}/api`;
 
 const AUTH_RECOVERY_EXCLUDED_PATHS = new Set(['/auth/login', '/auth/logout', '/auth/refresh']);
 

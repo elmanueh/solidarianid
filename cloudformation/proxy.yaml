@@ -1,0 +1,242 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: SolidarianID - Nginx Reverse Proxy
+
+Mappings:
+  Constants:
+    Instance:
+      AmiId: ami-0f77db91f4f6a52b2
+    Proxy:
+      DomainName: solidarianid.com
+      SecretName: prod/solidarianid/proxy
+      EIP: eipalloc-0250a28072a7987a4
+
+Parameters:
+  NetworkStackName:
+    Type: String
+
+  SolidarianAppStackName:
+    Type: String
+
+  BucketName:
+    Type: String
+
+  NginxTemplateKey:
+    Type: String
+
+  InstanceType:
+    Type: String
+    Default: t3.micro
+
+Resources:
+  ProxySecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for SolidarianID reverse proxy
+      VpcId:
+        Fn::ImportValue: !Sub "${NetworkStackName}-VPCID"
+      SecurityGroupIngress:
+        - Description: HTTP access
+          IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+
+        - Description: HTTPS access
+          IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+
+        - Description: SSH access
+          IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+
+      Tags:
+        - Key: App
+          Value: SolidarianID
+
+  ProxyInstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+
+      Policies:
+        - PolicyName: ReadSolidarianProxySecrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource: !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:prod/solidarianid*
+
+        - PolicyName: ReadNginxTemplateFromS3
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                Resource:
+                  - !Sub arn:aws:s3:::${BucketName}/${NginxTemplateKey}
+
+      Tags:
+        - Key: App
+          Value: SolidarianID
+
+  ProxyInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref ProxyInstanceRole
+
+  ProxyInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      IamInstanceProfile: !Ref ProxyInstanceProfile
+      KeyName: solidarian-keypair
+      InstanceType: !Ref InstanceType
+      ImageId: !FindInMap [Constants, Instance, AmiId]
+
+      NetworkInterfaces:
+        - GroupSet:
+            - !Ref ProxySecurityGroup
+          AssociatePublicIpAddress: true
+          DeviceIndex: 0
+          DeleteOnTermination: true
+          SubnetId:
+            Fn::ImportValue: !Sub "${NetworkStackName}-SubnetB-ID"
+
+      Tags:
+        - Key: Name
+          Value: SolidarianID-Proxy
+        - Key: App
+          Value: SolidarianID
+
+      UserData:
+        Fn::Base64:
+          Fn::Sub:
+            - |
+              #!/bin/bash -e
+              set -euo pipefail
+
+              REGION="${AWS::Region}"
+              BACKEND_PRIVATE_IP="${BackendPrivateIp}"
+              DOMAIN_NAME="solidarianid.com"
+
+              SSL_DIR="/etc/nginx/ssl/solidarianid"
+              TEMPLATE_PATH="/tmp/solidarian-http.conf.template"
+              NGINX_CONF_PATH="/etc/nginx/conf.d/solidarian-http.conf"
+
+              apt update && apt upgrade -y
+              apt install -y awscli jq gettext nginx python3 openssl
+
+              mkdir -p "$SSL_DIR"
+
+              normalize_pem() {
+                python3 -c '
+              import re, sys, textwrap
+
+              s = sys.stdin.read().strip()
+              s = s.replace("\\n", "\n").replace("\r", "")
+
+              pattern = re.compile(r"-----BEGIN ([^-]+)-----(.*?)-----END \1-----", re.S)
+              matches = pattern.findall(s)
+
+              if not matches:
+                  sys.stderr.write("No PEM blocks found\n")
+                  sys.exit(1)
+
+              for pem_type, body in matches:
+                  body = re.sub(r"\s+", "", body)
+
+                  print(f"-----BEGIN {pem_type}-----")
+                  for line in textwrap.wrap(body, 64):
+                      print(line)
+                  print(f"-----END {pem_type}-----")
+                  print()
+              '
+              }
+
+              aws s3 cp \
+                "s3://${BucketName}/${NginxTemplateKey}" \
+                "$TEMPLATE_PATH" \
+                --region "$REGION"
+
+              PROXY_SECRET_JSON=$(aws secretsmanager get-secret-value \
+                --secret-id "${ProxySecretName}" \
+                --query SecretString \
+                --output text \
+                --region "$REGION")
+
+              echo "$PROXY_SECRET_JSON" \
+                | jq -r '.CERTIFICATE_SSL_PUBLIC' \
+                | normalize_pem \
+                > "$SSL_DIR/fullchain.pem"
+
+              echo "$PROXY_SECRET_JSON" \
+                | jq -r '.CERTIFICATE_SSL_PRIVATE' \
+                | normalize_pem \
+                > "$SSL_DIR/privkey.pem"
+
+              export PEXELS_API_KEY
+              PEXELS_API_KEY=$(echo "$PROXY_SECRET_JSON" | jq -r '.PEXELS_API_KEY // ""')
+
+              export BACKEND_PRIVATE_IP
+              export DOMAIN_NAME
+
+              chmod 644 "$SSL_DIR/fullchain.pem"
+              chmod 600 "$SSL_DIR/privkey.pem"
+
+              # Validaciones útiles
+              openssl x509 -in "$SSL_DIR/fullchain.pem" -noout -subject -issuer
+              openssl rsa -in "$SSL_DIR/privkey.pem" -check -noout || openssl pkey -in "$SSL_DIR/privkey.pem" -check -noout
+
+              rm -f /etc/nginx/conf.d/default.conf
+
+              envsubst '$BACKEND_PRIVATE_IP $DOMAIN_NAME $PEXELS_API_KEY' \
+                < "$TEMPLATE_PATH" \
+                > "$NGINX_CONF_PATH"
+
+              nginx -t
+
+              systemctl enable nginx
+              systemctl restart nginx
+
+            - ProxySecretName: !FindInMap [Constants, Proxy, SecretName]
+              BackendPrivateIp:
+                Fn::ImportValue:
+                  Fn::Sub: "${SolidarianAppStackName}-WebServerPrivateIp"
+
+  ProxyElasticIpAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !FindInMap [Constants, Proxy, EIP]
+      InstanceId: !Ref ProxyInstance
+
+Outputs:
+  ProxyInstanceId:
+    Description: Proxy EC2 instance ID
+    Value: !Ref ProxyInstance
+
+  ProxyPublicDnsName:
+    Description: Public DNS name of the proxy EC2
+    Value: !GetAtt ProxyInstance.PublicDnsName
+
+  ProxyPublicIp:
+    Description: Public IP of the proxy EC2
+    Value: !GetAtt ProxyInstance.PublicIp
+
+  ProxyUrl:
+    Description: Public HTTPS URL of the proxy
+    Value: !Sub
+      - "https://${DomainName}"
+      - DomainName: !FindInMap [Constants, Proxy, DomainName]

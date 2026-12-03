@@ -6,6 +6,7 @@ const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   experimental: {
     globalNotFound: true,
   },
@@ -13,18 +14,20 @@ const nextConfig = {
     root: projectRoot,
   },
   async rewrites() {
+    const gatewayUrl = process.env.NEXT_INTERNAL_GATEWAY_URL || '';
+
     return [
       {
         source: '/api/:path*',
-        destination: `${process.env.NEXT_PUBLIC_GATEWAY_URL ?? ''}/api/:path*`,
+        destination: `${gatewayUrl}/api/:path*`,
       },
       {
-        source: '/photos',
-        destination: `${process.env.NEXT_PUBLIC_GATEWAY_URL ?? ''}/photos`,
+        source: '/api/photos',
+        destination: `${gatewayUrl}/api/photos`,
       },
       {
         source: '/graphql',
-        destination: `${process.env.NEXT_PUBLIC_GATEWAY_URL ?? ''}/graphql`,
+        destination: `${gatewayUrl}/graphql`,
       },
     ];
   },

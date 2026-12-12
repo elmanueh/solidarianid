@@ -24,6 +24,7 @@ env:
 
 jobs:
   cd:
+    if: ${{ false }} # Historical AWS deployment.
     name: CD Pipeline
     runs-on: ubuntu-latest
     environment: production

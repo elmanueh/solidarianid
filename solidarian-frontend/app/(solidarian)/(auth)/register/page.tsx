@@ -144,7 +144,7 @@ export default function RegisterPage() {
             <CardAction>
               <Image
                 src={'/solidarian-logo.png'}
-                alt="SOLIDARIAN"
+                alt="SolidarianID"
                 width={50}
                 height={50}
                 style={{ width: 'auto', height: 'auto' }}
@@ -317,10 +317,10 @@ export default function RegisterPage() {
         <div className="absolute inset-0 bg-linear-to-r from-black/70 to-black/40" />
 
         <div className="absolute top-4 right-4 flex items-center gap-4">
-          <h1 className="font-bold">Solidarian ID</h1>
+          <h1 className="font-bold">SolidarianID</h1>
           <Image
             src={'/solidarian-logo.png'}
-            alt="SOLIDARIAN"
+            alt="SolidarianID"
             width={48}
             height={48}
             className="bg-gray rounded-2xl border border-gray-500 p-1.5"

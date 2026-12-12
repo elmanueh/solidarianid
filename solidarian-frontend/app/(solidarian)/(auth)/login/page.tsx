@@ -110,13 +110,13 @@ export default function LoginPage() {
         <div className="absolute m-4 flex items-center gap-4">
           <Image
             src={'/solidarian-logo.png'}
-            alt="SOLIDARIAN"
+            alt="SolidarianID"
             width={48}
             height={48}
             className="bg-gray rounded-2xl border p-1.5"
           />
 
-          <h1 className="font-bold">Solidarian ID</h1>
+          <h1 className="font-bold">SolidarianID</h1>
         </div>
 
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-6">
@@ -135,7 +135,7 @@ export default function LoginPage() {
             <CardAction>
               <Image
                 src={'/solidarian-logo.png'}
-                alt="SOLIDARIAN"
+                alt="SolidarianID"
                 width={50}
                 height={50}
                 style={{ width: 'auto', height: 'auto' }}

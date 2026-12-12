@@ -148,9 +148,9 @@ cd SolidarianID
 
 ---
 
-### Modo Producción
+### Entorno local
 
-El modo producción despliega todos los servicios como contenedores Docker excepto el frontend en next.js que se ejecuta en local para facilitar el desarrollo y testing.
+El entorno local ejecuta el backend y su gateway en Docker y el frontend de Next.js mediante el servidor de desarrollo.
 
 > [!IMPORTANT]
 > Es crucial que se sigan los pasos en el orden indicado para evitar problemas de configuración y despliegue.
@@ -159,10 +159,15 @@ El modo producción despliega todos los servicios como contenedores Docker excep
 
 En la entrega de la asignatura se han proporcionado los archivos `.env` para cada aplicación.
 
-En el caso del backend de la asignatura `.env.production` dicho fichero ha de ir en la carpeta `solidarian-id/.env.production`. 
+Para ejecutar el backend en desarrollo local mediante HTTP, configura `solidarian-id/.env.development` con `NODE_ENV=development` y `FRONTEND_URL=http://localhost:4000`, además de las variables del backend.
 
-En el caso del frontend de la asignatura `.env` dicho fichero ha de ir en la carpeta `solidarian-frontend/.env`.
+Configura `solidarian-frontend/.env.local` con las variables del frontend:
 
+```env
+NEXT_INTERNAL_GATEWAY_URL=http://localhost:8090
+```
+
+La configuración VAPID se mantiene únicamente en el backend. Next.js reenvía las peticiones a la API y GraphQL al gateway en desarrollo.
 
 #### 2. Iniciar el entorno
 
@@ -170,25 +175,20 @@ En el caso del frontend de la asignatura `.env` dicho fichero ha de ir en la car
 
 ```bash
 cd solidarian-id
-npm run docker
-npm run docker:mac # Solo para usuarios de MacOS para evitar problemas con la imagen de KurrentDB que no es multiplataforma 
+npm run docker:dev -- nginx admin-app users-app communities-app kafka-ui
 ```
+
+En macOS, usa también el override `docker-compose.mac.yml` al levantar Docker Compose con `.env.development`.
 
 **Para iniciar lo relativo al frontend:**
 
 ```bash
 cd solidarian-frontend
-npm install
-npm run launch
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-**Si eres *pnpm lover* como nosotros, puedes usar:**
-
-```bash
-cd solidarian-frontend
-pnpm install
-pnpm launch
-```
+El comando anterior selecciona los servicios del backend y el gateway, sin construir el frontend. La imagen del frontend se puede construir por separado con Docker Compose; para servir la aplicación completa en producción necesita un proxy que enrute el frontend y la API bajo el mismo origen.
 
 #### 3. Generación de datos ficticios
 
@@ -218,7 +218,7 @@ Para probar el frontend de usuario y solicitar la creación de una comunidad, ca
 Para detener todo lo relativo al backend:
 
 ```bash
-npm run docker:down
+npm run docker:dev:down
 ```
 
 Para detener todo lo relativo al frontend:

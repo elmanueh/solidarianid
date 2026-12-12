@@ -1,11 +1,11 @@
 import { config } from 'dotenv';
 import { join } from 'node:path';
 
-config({ path: join(__dirname, '../../.env.production') });
+config({ path: join(__dirname, '../../.env') });
 
 export const DB_CONFIG = {
   postgres: {
-    container: 'solidarian_postgres_db',
+    container: 'solidarianid-postgres',
     host: process.env.POSTGRES_HOST || 'localhost',
     port: process.env.POSTGRES_PORT || '5432',
     user: process.env.POSTGRES_USER || 'solidarian_user',
@@ -15,7 +15,7 @@ export const DB_CONFIG = {
     communitiesDatabase: process.env.POSTGRES_COMMUNITIES_DB || 'solidarian_communities_db',
   },
   mongo: {
-    container: 'solidarian_mongo_db',
+    container: 'solidarianid-mongo',
     user: process.env.MONGO_USER || 'test',
     password: process.env.MONGO_PASSWORD || 'test',
     database: process.env.MONGO_DB || 'solidarianid',

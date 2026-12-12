@@ -1,3 +1,0 @@
-services:
-  kurrentdb:
-    image: kurrentplatform/kurrentdb@sha256:c1683160872027d06fdd2cac637cfa7aaae3e319b4852f1837aa4234100340ae

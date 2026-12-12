@@ -17,6 +17,8 @@ RUN npm run build -- admin
 FROM node:24-alpine AS production
 WORKDIR /app
 
+ENV NODE_ENV=production
+
 # Instalar dumb-init, crear usuario no-root y copiar dependencias de producción
 RUN apk add --no-cache dumb-init \
   && addgroup -g 1001 -S nodejs \

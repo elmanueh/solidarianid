@@ -15,6 +15,8 @@ RUN npx tsc -p apps/users/tsconfig.migrations.json
 FROM node:24-alpine AS production
 WORKDIR /app
 
+ENV NODE_ENV=production
+
 # Instalar dumb-init
 RUN apk add --no-cache dumb-init \
   && addgroup -g 1001 -S nodejs \
@@ -26,7 +28,6 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 # Copiar solo la app users construida
 COPY --from=builder --chown=nestjs:nodejs /app/dist/apps/users ./dist/apps/users
-RUN touch /app/users-swagger.yaml && chown nestjs:nodejs /app/users-swagger.yaml
 
 EXPOSE 3001
 

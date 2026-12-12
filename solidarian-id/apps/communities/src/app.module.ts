@@ -27,7 +27,7 @@ type GraphqlContextFactoryArgs = {
       graphiql: process.env.NODE_ENV !== 'production',
       introspection: process.env.NODE_ENV !== 'production',
       autoSchemaFile:
-        process.env.IN_DOCKER === 'true' ? '/app/schema.gql' : join(process.cwd(), 'apps/communities/src/schema.gql'),
+        process.env.NODE_ENV === 'development' ? join(process.cwd(), 'apps/communities/src/schema.gql') : true,
       context: (ctx: GraphqlContextFactoryArgs) => {
         const request = ctx.req ?? ctx.extra?.request ?? ({ headers: ctx.connectionParams ?? {} } as Request);
         return { req: request, res: ctx.res };

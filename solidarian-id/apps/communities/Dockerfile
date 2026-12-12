@@ -15,6 +15,8 @@ RUN npx tsc -p apps/communities/tsconfig.migrations.json
 FROM node:24-alpine AS production
 WORKDIR /app
 
+ENV NODE_ENV=production
+
 # Instalar dumb-init
 RUN apk add --no-cache dumb-init \
   && addgroup -g 1001 -S nodejs \
@@ -27,8 +29,6 @@ RUN npm ci --omit=dev && npm cache clean --force
 # Copiar solo la app communities construida
 COPY --from=builder --chown=nestjs:nodejs /app/dist/apps/communities ./dist/apps/communities
 COPY --from=builder --chown=nestjs:nodejs /app/libs/grpc-common/spec ./libs/grpc-common/spec
-RUN touch /app/schema.gql && chown nestjs:nodejs /app/schema.gql && \
-touch /app/communities-swagger.yaml && chown nestjs:nodejs /app/communities-swagger.yaml
 
 EXPOSE 3002
 

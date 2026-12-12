@@ -24,15 +24,9 @@ async function bootstrap() {
   const document: OpenAPIObject = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/communities/docs', app, document);
 
-  // Generar el YAML con la documentación Swagger
-  const yamlString: string = dump(document);
-
-  const outPath =
-    process.env.IN_DOCKER === 'true'
-      ? '/app/communities-swagger.yaml'
-      : join(process.cwd(), 'communities-swagger.yaml');
-
-  writeFileSync(outPath, yamlString, 'utf8');
+  if (process.env.NODE_ENV === 'development') {
+    writeFileSync(join(process.cwd(), 'communities-swagger.yaml'), dump(document), 'utf8');
+  }
 
   // Habilitar validación global de DTOs
   app.useGlobalPipes(

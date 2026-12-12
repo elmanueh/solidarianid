@@ -20,11 +20,11 @@ export async function getCurrentPushSubscription(): Promise<PushSubscription | n
 
 export async function subscribeToPush(): Promise<PushSubscription | null> {
   const registration = await globalThis.navigator.serviceWorker.ready;
-  const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const response = await fetch('/api/subscriptions/vapid-public-key', { credentials: 'omit', cache: 'no-store' });
+  if (!response.ok) throw new Error('Unable to load VAPID public key.');
 
-  if (!vapidPublicKey) {
-    throw new Error('Missing NEXT_PUBLIC_VAPID_PUBLIC_KEY environment variable.');
-  }
+  const { vapidPublicKey } = (await response.json()) as { vapidPublicKey?: string };
+  if (!vapidPublicKey) throw new Error('Missing VAPID public key.');
 
   const sub = await registration.pushManager.subscribe({
     userVisibleOnly: true,

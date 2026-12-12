@@ -9,12 +9,14 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
   Query,
+  ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -25,6 +27,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { Action, Resource, UsersPolicy } from '@solidarianid/security/core';
@@ -42,6 +45,24 @@ const AuthorizeUserSelf = (action: Action) =>
 @ApiTags('Subscriptions')
 export class SubscriptionsController {
   constructor(private readonly pushSubscriptionsService: PushSubscriptionsService) {}
+
+  @Get('vapid-public-key')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Obtener la clave pública VAPID' })
+  @ApiOkResponse({
+    description: 'Clave pública para crear suscripciones push',
+    schema: { type: 'object', properties: { vapidPublicKey: { type: 'string' } }, required: ['vapidPublicKey'] },
+  })
+  @ApiServiceUnavailableResponse({ description: 'Clave pública VAPID no configurada' })
+  getVapidPublicKey(): { vapidPublicKey: string } {
+    const vapidPublicKey = process.env.VAPID_PUBLIC_KEY;
+
+    if (!vapidPublicKey) {
+      throw new ServiceUnavailableException('VAPID public key is not configured.');
+    }
+
+    return { vapidPublicKey };
+  }
 
   @Get(':userId')
   @UseGuards(JwtAuthGuard, AuthorizationGuard)

@@ -449,7 +449,7 @@ Puntos importantes:
 
 - `userVisibleOnly: true` obliga a que cada push visible muestre una notificacion.
 - `applicationServerKey` es la clave publica VAPID.
-- `NEXT_PUBLIC_VAPID_PUBLIC_KEY` debe existir en el frontend.
+- El navegador obtiene la clave publica desde `GET /api/subscriptions/vapid-public-key`, un endpoint público que lee `VAPID_PUBLIC_KEY` en Communities.
 
 ## Enviar la subscription al backend
 
@@ -1070,13 +1070,7 @@ en `solidarian-id/package.json`.
 
 ## Frontend
 
-Variable esperada por `subscribeToPush`:
-
-```env
-NEXT_PUBLIC_VAPID_PUBLIC_KEY=...
-```
-
-Debe coincidir con la clave publica del backend.
+El frontend no necesita variables VAPID. El navegador solicita la clave publica sin necesidad de autenticarse mediante `GET /api/subscriptions/vapid-public-key` en Communities, sin necesidad de recompilar la imagen.
 
 # Flujo completo de una notificacion de accion
 
@@ -1193,7 +1187,7 @@ La rama lo arreglo sincronizando:
 ## Web push frontend
 
 - Confirmar `Notification.permission === 'granted'`.
-- Confirmar que existe `NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
+- Confirmar que `GET /api/subscriptions/vapid-public-key` devuelve la clave publica `vapidPublicKey` sin necesidad de una sesión autenticada.
 - Activar notificaciones desde preferencias.
 - Verificar que se llama `POST /api/subscriptions`.
 - Desactivar notificaciones.

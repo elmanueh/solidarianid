@@ -28,6 +28,12 @@ const serwist = new Serwist({
       },
       handler: new NetworkOnly(),
     },
+    {
+      matcher({ url }) {
+        return url.pathname === '/api/subscriptions/vapid-public-key';
+      },
+      handler: new NetworkOnly(),
+    },
     ...defaultCache,
   ],
   fallbacks: {

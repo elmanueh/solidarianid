@@ -14,16 +14,13 @@ const nextConfig = {
     root: projectRoot,
   },
   async rewrites() {
-    const gatewayUrl = process.env.NEXT_INTERNAL_GATEWAY_URL || '';
+    const gatewayUrl = process.env.NODE_ENV === 'development' ? process.env.NEXT_INTERNAL_GATEWAY_URL : undefined;
+    if (!gatewayUrl) return [];
 
     return [
       {
         source: '/api/:path*',
         destination: `${gatewayUrl}/api/:path*`,
-      },
-      {
-        source: '/api/photos',
-        destination: `${gatewayUrl}/api/photos`,
       },
       {
         source: '/graphql',

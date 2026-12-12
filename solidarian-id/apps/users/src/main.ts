@@ -60,7 +60,7 @@ async function bootstrap() {
   await app.startAllMicroservices();
 
   app.enableCors({
-    origin: configService.get<string>('FRONTEND_URL'),
+    origin: configService.getOrThrow<string>('FRONTEND_URL'),
     exposedHeaders: ['Location'],
     methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
     credentials: true,

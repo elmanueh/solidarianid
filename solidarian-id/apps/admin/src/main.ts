@@ -13,6 +13,8 @@ import { join } from 'node:path';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
+  const isProduction = configService.get<string>('NODE_ENV') === 'production';
+  if (isProduction) app.set('trust proxy', 1);
 
   app.engine(
     'hbs',
@@ -98,7 +100,7 @@ async function bootstrap() {
       cookie: {
         httpOnly: true,
         maxAge: 1000 * 60 * 60 * 24,
-        secure: false,
+        secure: isProduction,
         sameSite: 'lax',
       },
     }),
@@ -143,7 +145,7 @@ async function bootstrap() {
   await app.startAllMicroservices();
 
   app.enableCors({
-    origin: configService.get<string>('FRONTEND_URL'),
+    origin: configService.getOrThrow<string>('FRONTEND_URL'),
     exposedHeaders: ['Location'],
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
     credentials: true,

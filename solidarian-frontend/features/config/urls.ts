@@ -1,7 +1,11 @@
-const GATEWAY_GRAPHQL_WS_URL = `${process.env.NEXT_PUBLIC_GATEWAY_URL}/graphql`.replace(/^http/, 'ws');
-
 const isBrowser = (): boolean => globalThis.window !== undefined;
-const resolveUrl = (path: string): string => (isBrowser() ? path : `${process.env.NEXT_INTERNAL_GATEWAY_URL!}${path}`);
+
+const resolveUrl = (path: string): string => {
+  if (isBrowser()) return path;
+
+  const gatewayUrl = process.env.NEXT_INTERNAL_GATEWAY_URL;
+  return gatewayUrl ? new URL(path, gatewayUrl).toString() : path;
+};
 
 export const APP_URLS = {
   api: {
@@ -19,7 +23,12 @@ export const APP_URLS = {
     photos: () => resolveUrl('/api/photos'),
   },
   graphql: {
-    http: resolveUrl('/graphql'),
-    ws: resolveUrl(GATEWAY_GRAPHQL_WS_URL),
+    get http() {
+      return resolveUrl('/graphql');
+    },
+    get ws() {
+      const gatewayUrl = isBrowser() ? globalThis.location.origin : process.env.NEXT_INTERNAL_GATEWAY_URL;
+      return gatewayUrl ? new URL('/graphql', gatewayUrl).toString().replace(/^http/, 'ws') : '/graphql';
+    },
   },
 } as const;

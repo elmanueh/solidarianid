@@ -7,11 +7,6 @@ import { GraphQLWsLink } from '@apollo/client/link/subscriptions';
 import { OperationTypeNode } from 'graphql';
 import { createClient } from 'graphql-ws';
 
-const httpLink = new HttpLink({
-  uri: APP_URLS.graphql.http,
-  credentials: 'include',
-});
-
 const errorLink = new ErrorLink(({ error, operation }) => {
   const operationName = operation.operationName || 'anonymous';
 
@@ -42,6 +37,11 @@ const errorLink = new ErrorLink(({ error, operation }) => {
 
 export type GraphqlClient = ApolloClient;
 export const createApolloClient = (): ApolloClient => {
+  const httpLink = new HttpLink({
+    uri: APP_URLS.graphql.http,
+    credentials: 'include',
+  });
+
   if (globalThis.window === undefined) {
     return new ApolloClient({
       cache: new InMemoryCache(),

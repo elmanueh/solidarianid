@@ -5,6 +5,7 @@ import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { KafkaBrokersModule } from '@solidarianid/kafka';
 import type { Request, Response } from 'express';
+import type { IncomingMessage } from 'node:http';
 import { join } from 'node:path';
 
 type GraphqlContextFactoryArgs = {
@@ -32,7 +33,12 @@ type GraphqlContextFactoryArgs = {
         return { req: request, res: ctx.res };
       },
       subscriptions: {
-        'graphql-ws': true,
+        'graphql-ws': {
+          onConnect: ({ extra }) => {
+            const origin = (extra as { request?: IncomingMessage })?.request?.headers.origin;
+            return !!origin && origin === process.env.FRONTEND_URL;
+          },
+        },
       },
     }),
   ],

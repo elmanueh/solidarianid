@@ -68,9 +68,8 @@ async function bootstrap() {
     },
   });
 
-  // TODO: revisar esto para produción, ya que puede ser un riesgo de seguridad permitir cualquier origen con credenciales.
   app.enableCors({
-    origin: true,
+    origin: configService.getOrThrow<string>('FRONTEND_URL'),
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type'],

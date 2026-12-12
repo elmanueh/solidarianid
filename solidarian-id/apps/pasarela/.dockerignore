@@ -1,0 +1,4 @@
+# Only the files required by the Nginx Dockerfile enter the build context.
+*
+!Dockerfile
+!solidarian-http.conf.template

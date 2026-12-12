@@ -79,11 +79,13 @@
 - [Despliegue en local](#despliegue-en-local)
   - [Requisitos previos](#requisitos-previos)
   - [Clona el repositorio](#clona-el-repositorio)
-  - [Modo Producción](#modo-producción)
+  - [Docker](#docker)
     - [1. Configurar variables de entorno](#1-configurar-variables-de-entorno)
     - [2. Iniciar el entorno](#2-iniciar-el-entorno)
     - [3. Generación de datos ficticios](#3-generación-de-datos-ficticios)
     - [4. Detener el entorno](#4-detener-el-entorno)
+  - [Desarrollo nativo](#desarrollo-nativo)
+  - [Reiniciar los datos](#reiniciar-los-datos)
 - [Variables de Entorno](#variables-de-entorno)
 - [Uso](#uso)
   - [Credenciales de prueba](#credenciales-de-prueba)
@@ -130,14 +132,8 @@ El sistema cumple la siguiente arquitectura:
 - **Git**
 - **pnpm** >= 10.x
 
-> [!WARNING]
->
-> **¡Importante!** Antes de iniciar la aplicación, se recomienda eliminar todos los volúmenes de Docker utilizados si es la segunda vez que se despliega el sistema en tu ordenador
->
-> ```bash
-> docker compose down -v
-> docker volume prune -f
-> ```
+> [!IMPORTANT]
+> El proyecto admite dos modos de ejecución: desarrollo nativo y Docker. Ambos reutilizan la misma infraestructura. No ejecutes los dos a la vez. KurrentDB utiliza por ahora una imagen AMD64 fijada por digest.
 
 ### Clona el repositorio
 
@@ -148,60 +144,133 @@ cd SolidarianID
 
 ---
 
-### Entorno local
+### Docker
 
-El entorno local ejecuta el backend y su gateway en Docker y el frontend de Next.js mediante el servidor de desarrollo.
-
-> [!IMPORTANT]
-> Es crucial que se sigan los pasos en el orden indicado para evitar problemas de configuración y despliegue.
+Ejecuta todas las aplicaciones compiladas con `NODE_ENV=production` y migraciones automáticas.
 
 #### 1. Configurar variables de entorno
 
-En la entrega de la asignatura se han proporcionado los archivos `.env` para cada aplicación.
+Configura `solidarian-id/.env` con las credenciales de infraestructura, JWT, sesiones, Google OAuth, VAPID y Pexels. Las principales variables de conexión son:
 
-Para ejecutar el backend en desarrollo local mediante HTTP, configura `solidarian-id/.env.development` con `NODE_ENV=development` y `FRONTEND_URL=http://localhost:4000`, además de las variables del backend.
+```env
+FRONTEND_PORT=4000
+FRONTEND_URL=http://localhost:4000
+NEXT_INTERNAL_GATEWAY_URL=http://nginx
+USERS_UPSTREAM=http://users-app:3001
+COMMUNITIES_UPSTREAM=http://communities-app:3002
+ADMIN_UPSTREAM=http://admin-app:3000
+ADMIN_PORT=3005
+```
 
-Configura `solidarian-frontend/.env.local` con las variables del frontend:
+Autoriza `http://localhost:4000/api/auth/google/callback` en Google OAuth. Si cambias el puerto público, actualiza también las URLs y la URI autorizada.
+
+#### 2. Iniciar el entorno
+
+```bash
+cd solidarian-id
+npm run docker
+```
+
+Vuelve a ejecutar el comando para reconstruir las imágenes tras modificar el código.
+
+#### 3. Generación de datos ficticios
+
+```bash
+npm run db:seed
+```
+
+Consulta las [credenciales de prueba](#credenciales-de-prueba) para acceder al panel de administración. Las solicitudes de comunidades, causas y acciones deben ser validadas por un administrador.
+
+#### 4. Detener el entorno
+
+```bash
+npm run docker:down
+```
+
+### Desarrollo nativo
+
+Las aplicaciones se ejecutan con `NODE_ENV=development`, hot reload y TypeORM synchronize, sin migraciones automáticas. Docker ejecuta únicamente la infraestructura.
+
+Configura `solidarian-id/.env.development` con las credenciales necesarias y las conexiones desde el host:
+
+```env
+NODE_ENV=development
+FRONTEND_URL=http://localhost:4000
+POSTGRES_HOST=localhost
+MONGO_HOST=localhost
+KAFKA_BROKERS=localhost:9092
+EVENT_STORE_URL=kurrentdb://localhost:2113?tls=false
+API_BASE_COMMUNITIES_INTERNAL_URL=http://localhost:3002/
+USERS_UPSTREAM=http://host.docker.internal:3001
+COMMUNITIES_UPSTREAM=http://host.docker.internal:3002
+ADMIN_UPSTREAM=http://host.docker.internal:3005
+ADMIN_PORT=3005
+USERS_PORT=3001
+COMMUNITIES_PORT=3002
+```
+
+Desde `solidarian-id`, instala las dependencias e inicia la infraestructura:
+
+```bash
+npm ci
+npm run docker:infra
+```
+
+Ejecuta cada microservicio en una terminal independiente:
+
+```bash
+npm run start:dev -- admin
+npm run start:dev -- users
+npm run start:dev -- communities
+```
+
+Configura `solidarian-frontend/.env.development`:
 
 ```env
 NEXT_INTERNAL_GATEWAY_URL=http://localhost:8090
 ```
 
-La configuración VAPID se mantiene únicamente en el backend. Next.js reenvía las peticiones a la API y GraphQL al gateway en desarrollo.
-
-#### 2. Iniciar el entorno
-
-**Para iniciar todo lo relativo al backend:**
+Desde `solidarian-frontend`:
 
 ```bash
-cd solidarian-id
-npm run docker:dev -- nginx admin-app users-app communities-app kafka-ui
-```
-
-En macOS, usa también el override `docker-compose.mac.yml` al levantar Docker Compose con `.env.development`.
-
-**Para iniciar lo relativo al frontend:**
-
-```bash
-cd solidarian-frontend
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-El comando anterior selecciona los servicios del backend y el gateway, sin construir el frontend. La imagen del frontend se puede construir por separado con Docker Compose; para servir la aplicación completa en producción necesita un proxy que enrute el frontend y la API bajo el mismo origen.
+Para detener las aplicaciones, pulsa Ctrl+C y ejecuta `npm run docker:infra:down` desde el backend. Las migraciones manuales están disponibles mediante `mig:gen:users`, `mig:gen:communities`, `mig:run:users` y `mig:run:communities`.
 
-#### 3. Generación de datos ficticios
+### Reiniciar los datos
 
-Para generar datos ficticios en el backend, puedes ejecutar el siguiente comando:
+Si cambias entre synchronize y migraciones, detén los procesos nativos y reinicializa los volúmenes desde `solidarian-id`:
 
 ```bash
-cd solidarian-id
-npm run db:seed
+docker compose -f docker-compose.yml -f docker-compose.apps.yml down -v
 ```
 
-De esta forma se poblarán las bases de datos con datos de prueba para facilitar el testing y la exploración de la plataforma.
+**Atención:** este comando elimina los datos de las bases de datos del proyecto.
 
-Se podrá consultar cómo se ve la interfaz con datos en el puerto `http://localhost:3000` para ver el frontend de administración que desarrollamos en el primer cuatrimestre y en el puerto `http://localhost:4000` para ver el frontend de usuario que hemos desarrollado en el segundo cuatrimestre. Ten en cuenta que te harán falta las credenciales de administrador para acceder al panel de administración que aquí se adjuntan:
+---
+
+## Variables de Entorno
+
+| Variable           | Descripción                                                   |
+| ------------------ | ------------------------------------------------------------- |
+| `NODE_ENV`         | Modo de ejecución: desarrollo nativo, imagen compilada o test |
+| `SESSION_SECRET`   | Clave secreta para las sesiones HTTP                          |
+| `ADMIN_PORT`       | Puerto del servicio de administración                         |
+| `USERS_PORT`       | Puerto del servicio de usuarios                               |
+| `COMMUNITIES_PORT` | Puerto del servicio de comunidades                            |
+| `POSTGRES_*`       | Configuración de PostgreSQL                                   |
+| `MONGO_*`          | Configuración de MongoDB                                      |
+| `KAFKA_*`          | Configuración de Apache Kafka                                 |
+
+---
+
+## Uso
+
+### Credenciales de prueba
+
+Una vez inicializado el sistema, puedes acceder al panel de administración con estas cuentas de prueba:
 
 | #   | Nombre                  | Email                               | Teléfono     | Contraseña       |
 | --- | ----------------------- | ----------------------------------- | ------------ | ---------------- |
@@ -211,59 +280,24 @@ Se podrá consultar cómo se ve la interfaz con datos en el puerto `http://local
 | 4   | Antonio Martín González | `antonio.martin@solidarianid.org`   | +34612345004 | `Admin2024!Pass` |
 | 5   | Manuel Pérez Ruiz       | `manuel.perez@solidarianid.org`     | +34612345005 | `Admin2024!Pass` |
 
-Para probar el frontend de usuario y solicitar la creación de una comunidad, causa o acción. Deberás tras solicitar la creación iniciar sesión en la aplicación de administración y aceptar o denegar la solicitud para que se vea reflejada en el frontend de usuario. Ya que como se ve en el diagrama de arquitectura, ambas aplicaciones están sincronizadas a través de eventos en Kafka y no a través de consultas directas a la base de datos. Quitando este ínfimo apunte puedes probar la aplicación con total normalidad.
-
-#### 4. Detener el entorno
-
-Para detener todo lo relativo al backend:
-
-```bash
-npm run docker:dev:down
-```
-
-Para detener todo lo relativo al frontend:
-
-Ctrl + C para detener el proceso de next.js
-
----
-
-## Variables de Entorno
-
-| Variable           | Descripción                                                  |
-| ------------------ | ------------------------------------------------------------ |
-| `NODE_ENV`         | Entorno de ejecución (`development` / `production` / `test`) |
-| `SESSION_SECRET`   | Clave secreta para las sesiones HTTP                         |
-| `ADMIN_PORT`       | Puerto del servicio de administración                        |
-| `USERS_PORT`       | Puerto del servicio de usuarios                              |
-| `COMMUNITIES_PORT` | Puerto del servicio de comunidades                           |
-| `POSTGRES_*`       | Configuración de PostgreSQL                                  |
-| `MONGO_*`          | Configuración de MongoDB                                     |
-| `KAFKA_*`          | Configuración de Apache Kafka                                |
-
----
-
-## Uso
-
-### Credenciales de prueba
-
-Una vez inicializado el sistema, puedes acceder con las siguientes credenciales de administrador:
-
-| Email                               | Contraseña       |
-| ----------------------------------- | ---------------- |
-| `manuel.perez@solidarianid.org`     | `Admin2024!Pass` |
-| `sergio.garcia@solidarianid.org`    | `Admin2024!Pass` |
-| `fabian.rodriguez@solidarianid.org` | `Admin2024!Pass` |
-
 ### Endpoints principales
 
-- **Panel Admin**: `http://localhost:3000/login`
+- **Panel Admin**: `http://localhost:3005/login`
 - **API Users**: `http://localhost:3001/api`
 - **API Communities**: `http://localhost:3002/api`
-- **Swagger Documentation**: `http://localhost:300X/api/docs` (cuando esté habilitado)
+- **Frontend**: `http://localhost:4000`
+- **Kafka UI**: `http://localhost:8089`
+- **Swagger Users**: `http://localhost:4000/api/users/docs`
+- **Swagger Communities**: `http://localhost:4000/api/communities/docs`
+- **GraphQL**: `http://localhost:4000/graphql`
+
+HTTP es compatible con el entorno local; fuera de localhost, PWA y Web Push requieren HTTPS. No expongas los puertos de infraestructura a Internet.
 
 ---
 
 ## Testing
+
+Para iniciar o detener la infraestructura de testing, utiliza `npm run docker:test` y `npm run docker:test:down` (configuración `.env.test`). Los documentos de las asignaturas se conservan como referencia histórica.
 
 El proyecto incluye una estrategia de testing completa:
 

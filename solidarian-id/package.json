@@ -58,8 +58,10 @@
     "docker:test:down": "docker compose --env-file .env.test -f docker-compose.yml -f docker-compose.apps.yml -f docker-compose.local.yml down",
     "db:seed": "cross-env NODE_ENV=production npx ts-node -r tsconfig-paths/register scripts/seed/index.ts",
     "db:export": "ts-node scripts/database/index.ts",
-    "mig:gen:users": "cross-env NODE_ENV=production POSTGRES_HOST=localhost npx typeorm-ts-node-commonjs migration:generate apps/users/src/infrastructure/persistence/migrations/Auto -d apps/users/src/infrastructure/persistence/data-source.ts",
-    "mig:gen:communities": "cross-env NODE_ENV=production POSTGRES_HOST=localhost npx typeorm-ts-node-commonjs migration:generate apps/communities/src/shared/infrastructure/persistence/migrations/Auto -d apps/communities/src/shared/infrastructure/persistence/data-source.ts"
+    "mig:gen:users": "cross-env NODE_ENV=development node --env-file=.env.development -r ts-node/register ./node_modules/typeorm/cli.js migration:generate apps/users/src/infrastructure/persistence/migrations/Auto -d apps/users/src/infrastructure/persistence/data-source.ts",
+    "mig:gen:communities": "cross-env NODE_ENV=development node --env-file=.env.development -r ts-node/register ./node_modules/typeorm/cli.js migration:generate apps/communities/src/shared/infrastructure/persistence/migrations/Auto -d apps/communities/src/shared/infrastructure/persistence/data-source.ts",
+    "mig:run:users": "cross-env NODE_ENV=development node --env-file=.env.development -r ts-node/register ./node_modules/typeorm/cli.js migration:run -d apps/users/src/infrastructure/persistence/data-source.ts",
+    "mig:run:communities": "cross-env NODE_ENV=development node --env-file=.env.development -r ts-node/register ./node_modules/typeorm/cli.js migration:run -d apps/communities/src/shared/infrastructure/persistence/data-source.ts"
   },
   "dependencies": {
     "@apollo/server": "^5.5.0",

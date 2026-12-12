@@ -147,13 +147,20 @@ export class AuthController {
     response.status(HttpStatus.OK).send();
   }
 
+  private get secureCookies(): boolean {
+    return (
+      process.env.NODE_ENV !== 'test' &&
+      new URL(this.configService.getOrThrow<string>('FRONTEND_URL')).protocol === 'https:'
+    );
+  }
+
   private setAuthCookies(response: Response, accessToken: string, refreshToken: string): void {
     this.setAccessTokenCookie(response, accessToken);
     this.setRefreshTokenCookie(response, refreshToken);
   }
 
   private setAccessTokenCookie(response: Response, accessToken: string): void {
-    const secure = process.env.NODE_ENV !== 'test' && this.configService.get<boolean>('DOCKER_LOCAL') !== true;
+    const secure = this.secureCookies;
 
     response.cookie('AccessToken', accessToken, {
       httpOnly: true,
@@ -165,7 +172,7 @@ export class AuthController {
   }
 
   private setRefreshTokenCookie(response: Response, refreshToken: string): void {
-    const secure = process.env.NODE_ENV !== 'test' && this.configService.get<boolean>('DOCKER_LOCAL') !== true;
+    const secure = this.secureCookies;
 
     response.cookie('RefreshToken', refreshToken, {
       httpOnly: true,
@@ -177,7 +184,7 @@ export class AuthController {
   }
 
   private clearAuthCookies(response: Response): void {
-    const secure = process.env.NODE_ENV !== 'test' && this.configService.get<boolean>('DOCKER_LOCAL') !== true;
+    const secure = this.secureCookies;
 
     response.clearCookie('AccessToken', {
       httpOnly: true,

@@ -14,6 +14,7 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
   const isProduction = configService.get<string>('NODE_ENV') === 'production';
+  const secureCookies = new URL(configService.getOrThrow<string>('FRONTEND_URL')).protocol === 'https:';
   if (isProduction) app.set('trust proxy', 1);
 
   app.engine(
@@ -100,7 +101,7 @@ async function bootstrap() {
       cookie: {
         httpOnly: true,
         maxAge: 1000 * 60 * 60 * 24,
-        secure: isProduction,
+        secure: secureCookies,
         sameSite: 'lax',
       },
     }),

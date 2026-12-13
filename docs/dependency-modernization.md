@@ -30,7 +30,8 @@ Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas depende
 | 009     | 038c1f36  | Apollo Server 5.5.4, Apollo Client 4.3.11 y GraphQL 16.15.0    |       303 |
 | 010     | 4fc8b86c  | Axios 1.22.0, Undici 7.30.5 y SRI en Admin                     |       238 |
 | 011     | 0ba6e903  | express-session 1.19.0 y limpieza de autenticación             |       238 |
-| 012     | Pendiente | Cliente KurrentDB 1.3.3 y bridge 0.2.2                         |       237 |
+| 012     | 2bffa930  | Cliente KurrentDB 1.3.3 y bridge 0.2.2                         |       237 |
+| 013     | Pendiente | Modernización agrupada de frontend                             |       147 |
 
 ## Oportunidades pendientes
 
@@ -98,3 +99,16 @@ Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas depende
 - Trivy: 237 hallazgos (4 críticos, 116 altos, 99 medios, 18 bajos), uno menos que 011, sin nuevos pares paquete/aviso. Imagen Admin: 161 frente a 162.
 - Oportunidades: evaluar escritura atómica por lote y expectedRevision para evitar escrituras parciales y conflictos de concurrencia, idempotencia de eventos y consumidores, persistencia transaccional de proyección/checkpoint, reconexión automática y observabilidad de proyecciones detenidas, cierre ordenado de clientes, y posibles clientes Kafka alternativos solo tras validar integración NestJS. Mantener servidores y volúmenes intactos hasta el bloque de infraestructura.
 - Pendiente de validación manual de cambios de perfil, alta de usuarios y propagación de eventos; no se ha inyectado una avería de red ni un cambio de líder en el entorno local.
+
+## Plan agrupado restante
+
+Aprobado por el usuario: 013 frontend completo; 014 backend restante; 015 herramientas, limpieza y transitivas; 016 Docker e infraestructura; 017 regresión y auditoría final. Una instalación y validación agrupadas por bloque, con aislamiento de incompatibilidades cuando sea necesario.
+
+## Validación de 013
+
+- Frontend: 20 dependencias directas actualizadas (Base UI, DiceBear, resolvers, Redux, Tabler, Dexie, React Hook Form, países, Shadcn, Sonner, tailwind-merge, Zod, Serwist, Tailwind, PostCSS y esbuild). Versiones exactas conservadas. Eliminados next-themes y web-push del frontend tras comprobar que no tienen referencias en su código; se mantiene web-push en backend.
+- Zod 4.6.7 y resolvers 7.0.15: los tres esquemas existentes de login, registro y perfil compilan sin cambios. Comparación temporal con la API de compatibilidad zod/v3, cuatro entradas representativas por esquema: mismos resultados, mensajes y rutas de error, y resolver correcto. No se añadieron tests permanentes.
+- Se mantienen Next/React ya actualizados, Framer Motion 12.38.0, Stepperize 6.1.0 y DiceBear 9.x compatible con collection. Migraciones mayores de Motion y Stepperize quedan pendientes de revisión específica; herramientas generales en 015. Shadcn permanece como dependencia porque globals.css importa shadcn/tailwind.css. No se sobreescriben los componentes locales; la nueva consulta del registro oficial de carousel/use-mobile no pudo confirmarse por timeout, por lo que conservamos las adaptaciones previamente aprobadas.
+- Prettier, ESLint (warning previo), TypeScript y compilación correctos. Frontend reconstruido y recreado con respaldo de imagen anterior; versiones verificadas en manifiesto del contenedor, cero reinicios. HTTP 200 en login, registro, onboarding, home, perfil, información personal, notificaciones, service worker, Swagger y login Admin; consulta GraphQL correcta. Backend e infraestructura sin cambios.
+- Trivy: 147 hallazgos (3 críticos, 89 altos, 45 medios, 10 bajos), frente a 237 en 012; frontend 118 a 28, backend 119 sin cambios. Sin nuevos pares paquete/aviso. Imagen frontend 30 a 28; advertencia preexistente de cobertura EOL Alpine 3.25.
+- Pendiente de validación manual visual e interactiva: formularios, selectores, diálogos, carrusel, tema, notificaciones, preferencias, IndexedDB y PWA. No se ejecutó Cypress ni se comprobó la actualización del service worker en un navegador con caché previa. Evaluar utilidades nuevas de Tailwind 4.3 y actualizaciones de componentes Shadcn sin perder personalizaciones.

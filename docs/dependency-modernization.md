@@ -26,7 +26,8 @@ Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas depende
 | 005     | 84936c0b  | express-handlebars 9.0.6; eliminar hbs                         |       346 |
 | 006     | 0c30248a  | Mongoose 9.13.4 y driver 7.9.1                                 |       333 |
 | 007     | d5bc4b2a  | gRPC 1.14.7, proto-loader 0.8.1, ts-proto 2.24.3 y protoc 37.0 |       314 |
-| 008     | Pendiente | TypeORM 0.3.31, pg 8.23.1 y adaptador 11.0.3                   |       312 |
+| 008     | 559b8d3d  | TypeORM 0.3.31, pg 8.23.1 y adaptador 11.0.3                   |       312 |
+| 009     | Pendiente | Apollo Server 5.5.4, Apollo Client 4.3.11 y GraphQL 16.15.0    |       303 |
 
 ## Oportunidades pendientes
 
@@ -52,4 +53,14 @@ Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas depende
 - Consultas SELECT 1 correctas desde Users y Communities contra sus bases configuradas; RPC de resúmenes y ranking correctas, límite inválido rechazado. HTTP, Swagger y GraphQL correctos.
 - PostgreSQL Server 16.16 permanece sin actualización ni recreación; no se introdujeron cambios en entidades ni archivos de migraciones.
 - Trivy: 312 hallazgos (4 críticos, 142 altos, 142 medios, 24 bajos), sin nuevos pares paquete/aviso frente a 007. Imagen Admin: 171 hallazgos frente a 193 en 006 (007 no escaneada), sin nuevos pares.
-- Pendiente de validación manual, suite E2E completa y comprobación específica de migraciones en base nueva. No se modificó configuración de producción para aprovechar APIs nuevas.
+- Validación manual aprobada; pendientes suite E2E completa y comprobación específica de migraciones en base nueva. No se modificó configuración de producción para aprovechar APIs nuevas.
+
+## Validación de 009
+
+- Backend: Apollo Server 5.5.4, Nest GraphQL/Apollo 13.4.5, GraphQL 16.15.0 y graphql-subscriptions 3.1.0; frontend: Apollo Client 4.3.11, GraphQL 16.15.0 y graphql-ws 6.5.0. El backend resuelve graphql-ws 6.2.1.
+- Sin cambios en resolvers, esquemas, configuración GraphQL ni tests permanentes. Apollo Server 6 requiere GraphQL 17 y aún no está admitido por el adaptador Nest Apollo; la rama 5 tiene fin de soporte anunciado para el 10/06/2027. Nest GraphQL 14 requiere Nest 12 y elimina Playground; la rama 13 conserva el conflicto previo del peer de Playground con Apollo 5, aunque se utiliza GraphiQL. No se fuerza la resolución.
+- Formato, lint, typecheck del frontend y compilación correctos. Se conserva el warning previo de hooks/generics/retrieve-data-custom-hook.ts. Backend: 330 unitarios y 16 E2E existentes de Communities correctos.
+- Cuatro imágenes reconstruidas y contenedores recreados; cero reinicios, Admin healthy. HTTP 502 transitorios durante el arranque de Kafka/servicios; comprobación posterior de rutas y Swagger correcta. Frontend standalone conserva las versiones en su manifiesto y empaqueta Apollo en los bundles; no requiere el paquete como módulo independiente en el runner.
+- Consulta HTTP con Apollo Client real y consulta por WebSocket con graphql-ws 6.5.0 correctas contra el gateway local. Origen permitido aceptado y origen ajeno rechazado (4403). No se ha comprobado entrega de eventos de suscripción autenticados.
+- Trivy: 303 hallazgos (4 críticos, 139 altos, 136 medios, 24 bajos), sin nuevos pares paquete/aviso frente a 008. Imagen Admin: 171 a 162; frontend: 30 sin cambios.
+- Pendiente: validación manual de consultas, mutaciones, caché y notificaciones autenticadas. Evaluar refetch por eventos de Apollo Client 4.2, tipado de caché de 4.3, limpieza de sesión y adopción de Apollo Server 6/GraphQL 17 cuando el adaptador los admita. Revisar healthchecks/readiness de backend antes de iniciar frontend.

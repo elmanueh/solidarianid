@@ -78,7 +78,7 @@ api.interceptors.response.use(
         redirectToLogin();
       }
 
-      return refreshError;
+      throw refreshError;
     }
   }
 );

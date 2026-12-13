@@ -27,7 +27,8 @@ Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas depende
 | 006     | 0c30248a  | Mongoose 9.13.4 y driver 7.9.1                                 |       333 |
 | 007     | d5bc4b2a  | gRPC 1.14.7, proto-loader 0.8.1, ts-proto 2.24.3 y protoc 37.0 |       314 |
 | 008     | 559b8d3d  | TypeORM 0.3.31, pg 8.23.1 y adaptador 11.0.3                   |       312 |
-| 009     | Pendiente | Apollo Server 5.5.4, Apollo Client 4.3.11 y GraphQL 16.15.0    |       303 |
+| 009     | 038c1f36  | Apollo Server 5.5.4, Apollo Client 4.3.11 y GraphQL 16.15.0    |       303 |
+| 010     | Pendiente | Axios 1.22.0, Undici 7.30.5 y SRI en Admin                     |       238 |
 
 ## Oportunidades pendientes
 
@@ -63,4 +64,14 @@ Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas depende
 - Cuatro imágenes reconstruidas y contenedores recreados; cero reinicios, Admin healthy. HTTP 502 transitorios durante el arranque de Kafka/servicios; comprobación posterior de rutas y Swagger correcta. Frontend standalone conserva las versiones en su manifiesto y empaqueta Apollo en los bundles; no requiere el paquete como módulo independiente en el runner.
 - Consulta HTTP con Apollo Client real y consulta por WebSocket con graphql-ws 6.5.0 correctas contra el gateway local. Origen permitido aceptado y origen ajeno rechazado (4403). No se ha comprobado entrega de eventos de suscripción autenticados.
 - Trivy: 303 hallazgos (4 críticos, 139 altos, 136 medios, 24 bajos), sin nuevos pares paquete/aviso frente a 008. Imagen Admin: 171 a 162; frontend: 30 sin cambios.
-- Pendiente: validación manual de consultas, mutaciones, caché y notificaciones autenticadas. Evaluar refetch por eventos de Apollo Client 4.2, tipado de caché de 4.3, limpieza de sesión y adopción de Apollo Server 6/GraphQL 17 cuando el adaptador los admita. Revisar healthchecks/readiness de backend antes de iniciar frontend.
+- Validación manual aprobada por el usuario; las comprobaciones automatizadas de notificaciones autenticadas siguen pendientes. Evaluar refetch por eventos de Apollo Client 4.2, tipado de caché de 4.3, limpieza de sesión y adopción de Apollo Server 6/GraphQL 17 cuando el adaptador los admita. Revisar healthchecks/readiness de backend antes de iniciar frontend.
+
+## Validación de 010
+
+- Axios 1.14.0 a 1.22.0 en frontend; dependencias relacionadas follow-redirects 1.16.3 y form-data 4.0.7. Undici 7.24.7 a 7.30.5 en el árbol de desarrollo de Testcontainers; no se fuerza Undici 8 ni se modifica el fetch integrado de Node.
+- Admin: las dos plantillas de layout fijan Axios 1.22.0 en unpkg con SRI SHA-384 y crossorigin anonymous. Se verificó que el archivo CDN coincide byte a byte con el instalado por pnpm, que CORS permite la carga y que el HTML de login contiene los atributos. Se mantiene la dependencia del CDN; evaluar servir la biblioteca localmente en un futuro bloque.
+- Frontend: corregido el interceptor de recuperación de sesión para rechazar la promesa cuando falla el refresh, en lugar de devolver un error como respuesta exitosa. Cuatro comprobaciones temporales con adaptador en memoria: recuperación correcta, refresh fallido, segundo 401 y login excluido. No se añadieron tests permanentes.
+- Formato, lint, typecheck frontend y compilaciones correctos. 330 unitarios y 14 E2E existentes de autenticación Admin superados. Warning previo de hooks intacto.
+- Cuatro imágenes reconstruidas, backend listo antes de recrear frontend; todas activas, cero reinicios y Admin healthy. Rutas, Swagger, GraphQL y consulta REST con Axios 1.22.0 correctas; 401 sin sesión rechazado correctamente.
+- Trivy: 238 hallazgos (4 críticos, 116 altos, 100 medios, 18 bajos); 65 menos que en 009, sin nuevos pares paquete/aviso. Frontend 118 y backend 120. Imagen Admin 162 y frontend 30, sin cambios ni nuevos pares; el escaneo de imágenes no incluye necesariamente bibliotecas empaquetadas en bundles o servidas por CDN.
+- Pendiente de validación manual: login/logout, sesión expirada, actualización de perfil, solicitudes y descarga de PDF del panel Admin. Evaluar coordinación de refresh concurrentes, cancelación, límites y errores de red; revisar versión de Undici integrado con las futuras actualizaciones de Node. Supertest queda para el bloque de testing.

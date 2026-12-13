@@ -29,7 +29,8 @@ Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas depende
 | 008     | 559b8d3d  | TypeORM 0.3.31, pg 8.23.1 y adaptador 11.0.3                   |       312 |
 | 009     | 038c1f36  | Apollo Server 5.5.4, Apollo Client 4.3.11 y GraphQL 16.15.0    |       303 |
 | 010     | 4fc8b86c  | Axios 1.22.0, Undici 7.30.5 y SRI en Admin                     |       238 |
-| 011     | Pendiente | express-session 1.19.0 y limpieza de autenticación             |       238 |
+| 011     | 0ba6e903  | express-session 1.19.0 y limpieza de autenticación             |       238 |
+| 012     | Pendiente | Cliente KurrentDB 1.3.3 y bridge 0.2.2                         |       237 |
 
 ## Oportunidades pendientes
 
@@ -87,3 +88,13 @@ Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas depende
 - Trivy: 238 hallazgos (4 críticos, 116 altos, 100 medios, 18 bajos), sin nuevos pares paquete/aviso frente a 010. Imagen Admin: 162, sin nuevos pares.
 - Oportunidades prioritarias de seguridad de aplicación (no son hallazgos de Trivy ni vulnerabilidades explotadas): eliminar el secreto de sesión predeterminado en producción, revisar almacenamiento de sesiones Admin, vincular cuentas Google por identificador estable del proveedor y verificar estado OAuth y verificación de correo, evitar contraseñas de cuentas OAuth derivadas de datos del perfil, revisar límites de bcrypt por bytes, rotación/revocación de refresh y controles CSRF/rate limiting. Requieren una revisión de diseño y compatibilidad independiente; no se modificaron estos flujos.
 - Pendiente: validación manual de login/logout en ambos clientes, renovación de sesión y flujo Google con cuenta real. No se ha realizado una auditoría de seguridad de aplicación completa.
+
+## Validación de 012
+
+- Cliente KurrentDB 1.1.1 a 1.3.3 y bridge 0.1.3 a 0.2.2, incluyendo binarios nativos por plataforma. Eliminada la copia interna de uuid 11.0.3. gRPC 1.14.7 compartido sin cambios. KafkaJS 2.2.4 y RxJS 7.8.2 ya son las últimas versiones estables según npm. Testcontainers se reserva para su bloque propio.
+- Notas oficiales v1.1.2 a v1.3.3: reconexión ante cambio de líder, corrección de revisión bigint, correcciones de batchAppend y descubrimiento de capacidades, opción tlsVerifyCert, credenciales bearer y validación atómica entre streams. No se activaron APIs nuevas ni se modificaron repositorios, proyecciones o contratos de eventos.
+- Formato, ESLint y compilación correctos. 330 unitarios, 71 E2E existentes de Users y 3 pruebas existentes de integración Kafka Users-Communities superados, con contenedores de prueba independientes (sin variables TEST\_\* externas). No se añadieron tests permanentes.
+- Tres imágenes backend reconstruidas y contenedores recreados; cero reinicios y Admin healthy. Frontend, Kafka y KurrentDB mantienen sus contenedores anteriores. Verificadas versiones en ejecución, rutas HTTP, Swagger y GraphQL. Los consumidores Kafka se incorporaron a sus grupos y la proyección Users reanudó desde el checkpoint registrado; sin errores de proyección en los logs recientes revisados.
+- Trivy: 237 hallazgos (4 críticos, 116 altos, 99 medios, 18 bajos), uno menos que 011, sin nuevos pares paquete/aviso. Imagen Admin: 161 frente a 162.
+- Oportunidades: evaluar escritura atómica por lote y expectedRevision para evitar escrituras parciales y conflictos de concurrencia, idempotencia de eventos y consumidores, persistencia transaccional de proyección/checkpoint, reconexión automática y observabilidad de proyecciones detenidas, cierre ordenado de clientes, y posibles clientes Kafka alternativos solo tras validar integración NestJS. Mantener servidores y volúmenes intactos hasta el bloque de infraestructura.
+- Pendiente de validación manual de cambios de perfil, alta de usuarios y propagación de eventos; no se ha inyectado una avería de red ni un cambio de líder en el entorno local.

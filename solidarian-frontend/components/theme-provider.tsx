@@ -31,67 +31,45 @@ function readStoredTheme(): Theme {
   return storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'system' ? storedTheme : 'system';
 }
 
+const THEME_CHANGE_EVENT = 'solidarian-theme-change';
+
+function subscribeTheme(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY || event.key === null) onChange();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(THEME_CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(THEME_CHANGE_EVENT, onChange);
+  };
+}
+
+function subscribeSystemTheme(onChange: () => void) {
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+function setTheme(theme: Theme) {
+  window.localStorage.setItem(STORAGE_KEY, theme);
+  window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+}
+
 function ThemeProvider({ children }: ThemeProviderProps) {
-  const [theme, setThemeState] = React.useState<Theme | undefined>(undefined);
-  const [systemTheme, setSystemTheme] = React.useState<ResolvedTheme | undefined>(undefined);
+  const theme = React.useSyncExternalStore<Theme | undefined>(subscribeTheme, readStoredTheme, () => undefined);
+  const systemTheme = React.useSyncExternalStore<ResolvedTheme | undefined>(
+    subscribeSystemTheme,
+    getSystemTheme,
+    () => undefined
+  );
+  const resolvedTheme = theme === 'system' ? systemTheme : theme;
 
   React.useEffect(() => {
-    setThemeState(readStoredTheme());
-    setSystemTheme(getSystemTheme());
-  }, []);
+    if (resolvedTheme) applyTheme(resolvedTheme);
+  }, [resolvedTheme]);
 
-  React.useEffect(() => {
-    if (!theme || !systemTheme) {
-      return;
-    }
-
-    const resolvedTheme = theme === 'system' ? systemTheme : theme;
-    applyTheme(resolvedTheme);
-    globalThis.localStorage.setItem(STORAGE_KEY, theme);
-  }, [systemTheme, theme]);
-
-  React.useEffect(() => {
-    const media = globalThis.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => {
-      setSystemTheme(media.matches ? 'dark' : 'light');
-    };
-
-    handleChange();
-    media.addEventListener('change', handleChange);
-
-    return () => {
-      media.removeEventListener('change', handleChange);
-    };
-  }, []);
-
-  React.useEffect(() => {
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY) {
-        setThemeState(
-          event.newValue === 'light' || event.newValue === 'dark' || event.newValue === 'system'
-            ? event.newValue
-            : 'system'
-        );
-      }
-    };
-
-    globalThis.addEventListener('storage', handleStorage);
-
-    return () => {
-      globalThis.removeEventListener('storage', handleStorage);
-    };
-  }, []);
-
-  let resolvedTheme: ResolvedTheme | undefined;
-
-  if (theme === 'light' || theme === 'dark') {
-    resolvedTheme = theme;
-  } else if (theme === 'system') {
-    resolvedTheme = systemTheme;
-  }
-
-  const contextValue = React.useMemo(() => ({ theme, resolvedTheme, setTheme: setThemeState }), [resolvedTheme, theme]);
-
+  const contextValue = React.useMemo(() => ({ theme, resolvedTheme, setTheme }), [resolvedTheme, theme]);
   return <ThemeContext.Provider value={contextValue}>{children}</ThemeContext.Provider>;
 }
 

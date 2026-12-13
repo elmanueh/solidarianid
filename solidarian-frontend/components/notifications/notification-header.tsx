@@ -7,16 +7,14 @@ import BackButton from '../back-button';
 
 interface NotificationHeaderProps {
   userId: string;
-  onMarkAllAsRead: () => void;
 }
 
-export function NotificationHeader({ userId, onMarkAllAsRead }: NotificationHeaderProps) {
+export function NotificationHeader({ userId }: NotificationHeaderProps) {
   const { markAllAsRead } = useMarkNotificationsAsRead();
 
   const handleMarkAsRead = useCallback(async () => {
     await markAllAsRead(userId);
-    onMarkAllAsRead();
-  }, [markAllAsRead, onMarkAllAsRead, userId]);
+  }, [markAllAsRead, userId]);
 
   return (
     <header className="flex items-center justify-between border-b border-neutral-100 bg-white px-6 py-5 shadow-sm dark:border-border dark:bg-card">

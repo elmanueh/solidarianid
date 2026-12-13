@@ -6,7 +6,7 @@ import { getErrorMessage } from '@/features/axios/errors.handler';
 import { useAppSelector } from '@/features/redux/redux-hook';
 import { useMutation } from '@apollo/client/react';
 import { IconCircleCheck } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 
 const EVENT_BUTTON_BY_STATE = {
@@ -39,41 +39,66 @@ interface EventJoinButtonProps {
   assistantIds: string[];
 }
 
-export default function EventJoinButton({
+function usePastEvent(initialDate: number) {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const check = () => {
+        clearTimeout(timeout);
+        const remaining = initialDate - Date.now();
+        onChange();
+        if (Number.isFinite(remaining) && remaining > 0) {
+          timeout = setTimeout(check, Math.min(remaining, 2_147_483_647));
+        }
+      };
+      check();
+      window.addEventListener('focus', check);
+      return () => {
+        clearTimeout(timeout);
+        window.removeEventListener('focus', check);
+      };
+    },
+    [initialDate]
+  );
+  const getSnapshot = useCallback(() => initialDate <= Date.now(), [initialDate]);
+  return useSyncExternalStore<boolean | null>(subscribe, getSnapshot, () => null);
+}
+
+export default function EventJoinButton(props: Readonly<EventJoinButtonProps>) {
+  const userId = useAppSelector(state => state.auth.currentUser?.id);
+  return <EventJoinControl key={JSON.stringify([props.eventId, userId])} {...props} userId={userId} />;
+}
+
+function EventJoinControl({
   eventId,
   eventName,
   initialDate,
   assistantIds,
-}: Readonly<EventJoinButtonProps>) {
-  const userId = useAppSelector(state => state.auth.currentUser?.id)!;
+  userId,
+}: Readonly<EventJoinButtonProps & { userId?: string }>) {
   const [joinEventMutation] = useMutation(JOIN_EVENT_MUTATION);
   const [leaveEventMutation] = useMutation(LEAVE_EVENT_MUTATION);
-  const [internalState, setInternalState] = useState({
-    isJoined: assistantIds.includes(userId),
-    isUpdating: true,
-    isPastEvent: initialDate <= Date.now(),
-  });
+  const joinedFromProps = !!userId && assistantIds.includes(userId);
+  const [membership, setMembership] = useState({ source: joinedFromProps, joined: joinedFromProps });
+  const [isUpdating, setIsUpdating] = useState(false);
+  const isPastEvent = usePastEvent(initialDate);
 
-  useEffect(() => {
-    setInternalState(prev => ({
-      ...prev,
-      isJoined: assistantIds.includes(userId),
-      isUpdating: false,
-      isPastEvent: initialDate <= Date.now(),
-    }));
-  }, [assistantIds, userId, initialDate]);
+  // Reconcile changes received from the server without an effect or a second committed render.
+  if (membership.source !== joinedFromProps) {
+    setMembership({ source: joinedFromProps, joined: joinedFromProps });
+  }
+  const isJoined = membership.source === joinedFromProps ? membership.joined : joinedFromProps;
 
   const toggleJoinStatus = async () => {
     if (initialDate <= Date.now()) {
-      setInternalState(prev => ({ ...prev, isPastEvent: true }));
       toast.error('Este evento ya ha finalizado.');
       return;
     }
+    if (!userId || isUpdating) return;
 
-    if (internalState.isUpdating) return;
-    const nextJoined = !internalState.isJoined;
-
-    setInternalState(prev => ({ ...prev, isJoined: nextJoined, isUpdating: true }));
+    const nextJoined = !isJoined;
+    setMembership({ source: joinedFromProps, joined: nextJoined });
+    setIsUpdating(true);
 
     try {
       if (nextJoined) {
@@ -83,20 +108,21 @@ export default function EventJoinButton({
       }
 
       toast(nextJoined ? '¡Te has unido al evento!' : 'Has cancelado tu asistencia', {
-        description: nextJoined ? `Te esperamos en ${eventName}` : `Ya no estás inscrito en ${eventName}`,
+        description: nextJoined ? 'Te esperamos en ' + eventName : 'Ya no estás inscrito en ' + eventName,
         icon: nextJoined ? <IconCircleCheck className="text-emerald-600" /> : undefined,
       });
     } catch (error) {
-      setInternalState(prev => ({ ...prev, isJoined: !nextJoined, isUpdating: false }));
+      setMembership(previous =>
+        previous.source === joinedFromProps ? { source: joinedFromProps, joined: isJoined } : previous
+      );
       toast.error(getErrorMessage(error));
     } finally {
-      setInternalState(prev => ({ ...prev, isUpdating: false }));
+      setIsUpdating(false);
     }
   };
 
   const buttonStateKey = () => {
-    const { isJoined, isUpdating, isPastEvent } = internalState;
-    if (isUpdating) return 'loading';
+    if (isUpdating || isPastEvent === null || !userId) return 'loading';
     if (isPastEvent) return 'past';
     if (isJoined) return 'canLeave';
     return 'canJoin';
@@ -110,7 +136,7 @@ export default function EventJoinButton({
       onClick={toggleJoinStatus}
       variant={buttonState.variant}
       size="lg"
-      disabled={internalState.isPastEvent || internalState.isUpdating}
+      disabled={isPastEvent !== false || isUpdating || !userId}
       className={`h-12 w-full cursor-pointer rounded-2xl ${buttonState.className}`}
     >
       {buttonState.content}

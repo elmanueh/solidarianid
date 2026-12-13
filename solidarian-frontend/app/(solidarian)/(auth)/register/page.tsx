@@ -41,7 +41,7 @@ import { IconEye, IconEyeOff, IconLogin2 } from '@tabler/icons-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
@@ -83,27 +83,24 @@ const registerFormSchema = z.object({
 
 type RegisterFormData = z.infer<typeof registerFormSchema>;
 
+const phoneInputStyle = {
+  backgroundColor: 'var(--color-input)',
+  color: 'var(--foreground)',
+  borderColor: 'var(--border)',
+  borderRadius: '1rem',
+};
+
+const dropdownStyle = {
+  backgroundColor: 'lightgray',
+  color: 'black',
+};
+
 export default function RegisterPage() {
   const [phone, setPhone] = useState('');
-  const [phoneInputStyle, setPhoneInputStyle] = useState({});
-  const [dropdownStyle, setDropdownStyle] = useState({});
 
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
-
-  useEffect(() => {
-    setPhoneInputStyle({
-      backgroundColor: 'var(--color-input)',
-      color: 'var(--foreground)',
-      borderColor: 'var(--border)',
-      borderRadius: '1rem',
-    });
-    setDropdownStyle({
-      backgroundColor: 'lightgray',
-      color: 'black',
-    });
-  }, []);
 
   const form = useForm<RegisterFormData>({
     resolver: zodResolver(registerFormSchema),

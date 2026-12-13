@@ -3,11 +3,10 @@ import { AuthService } from '@app/users/domain/services/auth.service';
 import { LoginUserDtoRequest } from '@app/users/infrastructure/presentation/dtos/login-user.request.dto';
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
+import { JsonWebTokenError, JwtService } from '@nestjs/jwt';
 import { ApiTags } from '@nestjs/swagger';
 import { GoogleOAuthGuard, Public } from '@solidarianid/security/nestjs';
 import type { Request, Response } from 'express';
-import { JsonWebTokenError } from 'jsonwebtoken';
 
 interface RefreshJwtPayload {
   sub: string;

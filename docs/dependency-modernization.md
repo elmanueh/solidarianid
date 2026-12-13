@@ -28,7 +28,8 @@ Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas depende
 | 007     | d5bc4b2a  | gRPC 1.14.7, proto-loader 0.8.1, ts-proto 2.24.3 y protoc 37.0 |       314 |
 | 008     | 559b8d3d  | TypeORM 0.3.31, pg 8.23.1 y adaptador 11.0.3                   |       312 |
 | 009     | 038c1f36  | Apollo Server 5.5.4, Apollo Client 4.3.11 y GraphQL 16.15.0    |       303 |
-| 010     | Pendiente | Axios 1.22.0, Undici 7.30.5 y SRI en Admin                     |       238 |
+| 010     | 4fc8b86c  | Axios 1.22.0, Undici 7.30.5 y SRI en Admin                     |       238 |
+| 011     | Pendiente | express-session 1.19.0 y limpieza de autenticación             |       238 |
 
 ## Oportunidades pendientes
 
@@ -75,3 +76,14 @@ Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas depende
 - Cuatro imágenes reconstruidas, backend listo antes de recrear frontend; todas activas, cero reinicios y Admin healthy. Rutas, Swagger, GraphQL y consulta REST con Axios 1.22.0 correctas; 401 sin sesión rechazado correctamente.
 - Trivy: 238 hallazgos (4 críticos, 116 altos, 100 medios, 18 bajos); 65 menos que en 009, sin nuevos pares paquete/aviso. Frontend 118 y backend 120. Imagen Admin 162 y frontend 30, sin cambios ni nuevos pares; el escaneo de imágenes no incluye necesariamente bibliotecas empaquetadas en bundles o servidas por CDN.
 - Pendiente de validación manual: login/logout, sesión expirada, actualización de perfil, solicitudes y descarga de PDF del panel Admin. Evaluar coordinación de refresh concurrentes, cancelación, límites y errores de red; revisar versión de Undici integrado con las futuras actualizaciones de Node. Supertest queda para el bloque de testing.
+
+## Validación de 011
+
+- express-session 1.18.2 a 1.19.0, @types/express-session 1.18.2 a 1.19.0 y @types/passport-jwt 4.0.1 a 4.0.2. Eliminados passport-local y sus tipos: no se usan en la autenticación implementada.
+- Se mantienen @nestjs/jwt 11.0.2 y @nestjs/passport 11.0.5: son las últimas versiones de sus ramas 11. Las ramas 12 admiten Nest 11 como peer, pero pasan a ESM nativo; se aplaza la transición para verificar conjuntamente Webpack y Jest. bcrypt 6.0.0, passport 0.7.0, passport-jwt 4.0.1, passport-google-oauth20 2.0.0 y cookie-parser 1.4.7 ya están en sus últimas versiones publicadas.
+- AuthController importa JsonWebTokenError desde la API pública de @nestjs/jwt, evitando depender directamente de un paquete transitivo no declarado. Se comprobó la identidad de la clase en las imágenes.
+- Formato, ESLint y compilación correctos; 330 unitarios, 13 E2E de autenticación Users y 14 E2E de autenticación Admin superados. No se añadieron tests permanentes.
+- Tres imágenes backend reconstruidas y contenedores recreados; cero reinicios y Admin healthy. Frontend e infraestructura sin cambios. Rutas, Swagger y GraphQL correctos; acceso sin sesión y refresh ausente/inválido devuelven 401.
+- Trivy: 238 hallazgos (4 críticos, 116 altos, 100 medios, 18 bajos), sin nuevos pares paquete/aviso frente a 010. Imagen Admin: 162, sin nuevos pares.
+- Oportunidades prioritarias de seguridad de aplicación (no son hallazgos de Trivy ni vulnerabilidades explotadas): eliminar el secreto de sesión predeterminado en producción, revisar almacenamiento de sesiones Admin, vincular cuentas Google por identificador estable del proveedor y verificar estado OAuth y verificación de correo, evitar contraseñas de cuentas OAuth derivadas de datos del perfil, revisar límites de bcrypt por bytes, rotación/revocación de refresh y controles CSRF/rate limiting. Requieren una revisión de diseño y compatibilidad independiente; no se modificaron estos flujos.
+- Pendiente: validación manual de login/logout en ambos clientes, renovación de sesión y flujo Google con cuenta real. No se ha realizado una auditoría de seguridad de aplicación completa.

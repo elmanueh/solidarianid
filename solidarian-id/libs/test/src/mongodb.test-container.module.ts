@@ -1,7 +1,8 @@
-import { Module, DynamicModule } from '@nestjs/common';
+import { DynamicModule, Module } from '@nestjs/common';
 import { MongooseModule, getConnectionToken } from '@nestjs/mongoose';
 import { MongoDBTestContainer } from '@solidarianid/testing';
 import { Connection } from 'mongoose';
+import * as os from 'node:os';
 
 @Module({})
 export class MongoDBTestModule {
@@ -15,6 +16,7 @@ export class MongoDBTestModule {
         MongooseModule.forRoot(connectionString, {
           autoIndex: true,
           autoCreate: true,
+          runtimeAdapters: { os },
         }),
       ],
       providers: [

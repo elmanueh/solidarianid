@@ -11,7 +11,7 @@ import { PexelsImageService } from '@/features/images/pexels-image.service';
 import { ROUTES } from '@/features/routes';
 import { homeStyles } from '@/styles/app/home/page.styles';
 import { IconChevronRight, IconStar, IconTrendingUp } from '@tabler/icons-react';
-import { unstable_noStore as noStore } from 'next/cache';
+import { connection } from 'next/server';
 import Link from 'next/link';
 
 type FeaturedCommunity = {
@@ -120,7 +120,7 @@ const toUiErrorMessage = (error: unknown, fallback: string): string => {
 };
 
 export default async function HomePage() {
-  noStore();
+  await connection();
 
   const { communities, causes, errorCommunities, errorCauses } = await loadHomeData();
   const styles = homeStyles;

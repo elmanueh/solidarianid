@@ -5,7 +5,7 @@ import { authServiceServer } from '@/features/auth/services/auth.service.server'
 import { GetCommunityByIdResult } from '@/features/communities/api/graphql/communities.documents';
 import { resolveCommunity } from '@/features/communities/loaders/community.loader';
 import { PexelsImageService } from '@/features/images/pexels-image.service';
-import { unstable_noStore as noStore } from 'next/cache';
+import { connection } from 'next/server';
 
 type CommunityPageProps = {
   params: Promise<{ communityId: string }>;
@@ -20,7 +20,7 @@ type CommunityMember = {
 type CommunityMemberRole = 'creator' | 'admin' | 'member';
 
 export default async function CommunityPage({ params }: Readonly<CommunityPageProps>) {
-  noStore();
+  await connection();
 
   const { communityId } = await params;
   const [community, currentUser] = await Promise.all([

@@ -1,7 +1,7 @@
 import { defineConfig } from 'eslint/config';
 import eslint from '@eslint/js';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
-import eslintPluginCypress from 'eslint-plugin-cypress/flat';
+import eslintPluginCypress from 'eslint-plugin-cypress';
 import eslintPluginJest from 'eslint-plugin-jest';
 import eslintPluginJestDom from 'eslint-plugin-jest-dom';
 import globals from 'globals';

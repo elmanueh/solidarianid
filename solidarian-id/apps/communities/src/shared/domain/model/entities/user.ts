@@ -58,6 +58,7 @@ export class User extends Entity<UserProps> {
     if (props.email) {
       const emailOrError = Email.create(props.email);
       if (emailOrError.isLeft()) return left(emailOrError.value);
+      email = emailOrError.value;
     }
 
     const userProps: UserProps = {

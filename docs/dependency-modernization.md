@@ -1,6 +1,6 @@
 # Modernización de dependencias
 
-Rama: `chore/dependency-modernization`. Actualizado el 13/12/2026.
+Rama: `chore/dependency-modernization`. Actualizado el 14/12/2026.
 
 ## Criterios
 
@@ -15,42 +15,43 @@ Rama: `chore/dependency-modernization`. Actualizado el 13/12/2026.
 
 Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas dependencias de desarrollo), comparados con la misma base de vulnerabilidades. No equivalen a vulnerabilidades únicas explotables.
 
-| Bloque  | Commit    | Resultado                                                      | Hallazgos |
-| ------- | --------- | -------------------------------------------------------------- | --------: |
-| Inicial | —         | Auditoría de referencia                                        |       431 |
-| 001     | 89d7049b  | Versiones exactas                                              |       431 |
-| 002     | f81ac1b8  | Node.js 24.24.0, npm 11.21.3, pnpm 11.0.8                      |       431 |
-| 003A    | 7a546db9  | Next.js 16.4.6 y React 19.3.1                                  |       386 |
-| 003B    | 266f0dbf  | ESLint de Next y hooks                                         |       386 |
-| 004     | d30a8f54  | NestJS 11.2.12                                                 |       371 |
-| 005     | 84936c0b  | express-handlebars 9.0.6; eliminar hbs                         |       346 |
-| 006     | 0c30248a  | Mongoose 9.13.4 y driver 7.9.1                                 |       333 |
-| 007     | d5bc4b2a  | gRPC 1.14.7, proto-loader 0.8.1, ts-proto 2.24.3 y protoc 37.0 |       314 |
-| 008     | 559b8d3d  | TypeORM 0.3.31, pg 8.23.1 y adaptador 11.0.3                   |       312 |
-| 009     | 038c1f36  | Apollo Server 5.5.4, Apollo Client 4.3.11 y GraphQL 16.15.0    |       303 |
-| 010     | 4fc8b86c  | Axios 1.22.0, Undici 7.30.5 y SRI en Admin                     |       238 |
-| 011     | 0ba6e903  | express-session 1.19.0 y limpieza de autenticación             |       238 |
-| 012     | 2bffa930  | Cliente KurrentDB 1.3.3 y bridge 0.2.2                         |       237 |
-| 013     | aa5f4147  | Modernización agrupada de frontend                             |       147 |
-| 014     | 45029466  | Modernización agrupada de backend                              |       134 |
-| 015     | 5d83837b  | Herramientas, limpieza y transitivas sin overrides             |        24 |
-| 016     | Pendiente | Docker e infraestructura                                       |        24 |
+| Bloque  | Commit   | Resultado                                                      | Hallazgos |
+| ------- | -------- | -------------------------------------------------------------- | --------: |
+| Inicial | —        | Auditoría de referencia                                        |       431 |
+| 001     | 89d7049b | Versiones exactas                                              |       431 |
+| 002     | f81ac1b8 | Node.js 24.24.0, npm 11.21.3, pnpm 11.0.8                      |       431 |
+| 003A    | 7a546db9 | Next.js 16.4.6 y React 19.3.1                                  |       386 |
+| 003B    | 266f0dbf | ESLint de Next y hooks                                         |       386 |
+| 004     | d30a8f54 | NestJS 11.2.12                                                 |       371 |
+| 005     | 84936c0b | express-handlebars 9.0.6; eliminar hbs                         |       346 |
+| 006     | 0c30248a | Mongoose 9.13.4 y driver 7.9.1                                 |       333 |
+| 007     | d5bc4b2a | gRPC 1.14.7, proto-loader 0.8.1, ts-proto 2.24.3 y protoc 37.0 |       314 |
+| 008     | 559b8d3d | TypeORM 0.3.31, pg 8.23.1 y adaptador 11.0.3                   |       312 |
+| 009     | 038c1f36 | Apollo Server 5.5.4, Apollo Client 4.3.11 y GraphQL 16.15.0    |       303 |
+| 010     | 4fc8b86c | Axios 1.22.0, Undici 7.30.5 y SRI en Admin                     |       238 |
+| 011     | 0ba6e903 | express-session 1.19.0 y limpieza de autenticación             |       238 |
+| 012     | 2bffa930 | Cliente KurrentDB 1.3.3 y bridge 0.2.2                         |       237 |
+| 013     | aa5f4147 | Modernización agrupada de frontend                             |       147 |
+| 014     | 45029466 | Modernización agrupada de backend                              |       134 |
+| 015     | 5d83837b | Herramientas, limpieza y transitivas sin overrides             |        24 |
+| 016     | 934b24f7 | Docker e infraestructura                                       |        24 |
+| 017     | Cierre   | Regresión final y auditoría                                    |        24 |
 
 ## Oportunidades pendientes
 
-| Área                     | Trabajo propuesto                                                                                                                                                                              |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js                  | Evaluar prefetch, Cache Components, límites de error y tamaño de bundles, preservando la autorización por petición.                                                                            |
-| React / Shadcn           | Revisar las implementaciones oficiales de Carousel y useIsMobile antes de sustituir las adaptaciones con useSyncExternalStore. Revisar manejo de errores de localStorage y paginación Dexie.   |
-| NestJS                   | Evaluar migración a 12 y compatibilidad de adaptadores; cierre ordenado de servicios, configuración de Kafka/gRPC.                                                                             |
-| Handlebars               | Auditar el origen del HTML de gráficos en metrics.hbs antes de modificar su renderizado sin escapado; versión 10 requiere Node 26.14 o superior.                                               |
-| Mongoose                 | Revisar sanitizeFilter/sanitizeProjection, operaciones masivas y cascadas. Retirar runtimeAdapters de tests cuando se resuelva NODE-7832.                                                      |
-| gRPC                     | Revisar representación oneof entre proto-loader y tipos generados, códigos de estado (actualmente error de límite devuelve UNKNOWN), deadlines y reintentos.                                   |
-| TypeORM                  | Evaluar versión 1.x con adaptador compatible; revisar criterios nulos/undefined también en lecturas, operaciones masivas y uso de returning. Mantener migraciones y esquemas actuales.         |
-| PostgreSQL               | Evaluar tiempos de espera y tamaño del pool; revisar SSL y configuración SCRAM en el entorno de despliegue. No activar pipelining sin verificar compatibilidad con TypeORM.                    |
-| GraphQL / Swagger        | Resolver conflicto previo de Apollo Server 5 con GraphQL Playground; sustituir imports internos de Swagger por su API pública.                                                                 |
-| Dependencias transitivas | Revisar uuid, glob, qs y consumidores que mantienen versiones vulnerables; evitar overrides incompatibles.                                                                                     |
-| Infraestructura          | Actualizar servidores MongoDB/PostgreSQL y demás imágenes en un bloque independiente, con estrategia de migración y copias de seguridad. Revisar minimización de imágenes y configuración AWS. |
+| Área                     | Trabajo propuesto                                                                                                                                                                             |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js                  | Evaluar prefetch, Cache Components, límites de error y tamaño de bundles, preservando la autorización por petición.                                                                           |
+| React / Shadcn           | Revisar las implementaciones oficiales de Carousel y useIsMobile antes de sustituir las adaptaciones con useSyncExternalStore. Revisar manejo de errores de localStorage y paginación Dexie.  |
+| NestJS                   | Evaluar migración a 12 y compatibilidad de adaptadores; cierre ordenado de servicios, configuración de Kafka/gRPC.                                                                            |
+| Handlebars               | Auditar el origen del HTML de gráficos en metrics.hbs antes de modificar su renderizado sin escapado; versión 10 requiere Node 26.14 o superior.                                              |
+| Mongoose                 | Revisar sanitizeFilter/sanitizeProjection, operaciones masivas y cascadas. Retirar runtimeAdapters de tests cuando se resuelva NODE-7832.                                                     |
+| gRPC                     | Revisar representación oneof entre proto-loader y tipos generados, códigos de estado (actualmente error de límite devuelve UNKNOWN), deadlines y reintentos.                                  |
+| TypeORM                  | Evaluar versión 1.x con adaptador compatible; revisar criterios nulos/undefined también en lecturas, operaciones masivas y uso de returning. Mantener migraciones y esquemas actuales.        |
+| PostgreSQL               | Evaluar tiempos de espera y tamaño del pool; revisar SSL y configuración SCRAM en el entorno de despliegue. No activar pipelining sin verificar compatibilidad con TypeORM.                   |
+| GraphQL / Swagger        | Resolver conflicto previo de Apollo Server 5 con GraphQL Playground y avisos residuales de GraphQL Tools/ws. Los imports internos de Swagger ya fueron sustituidos por su API pública en 014. |
+| Dependencias transitivas | Conservar uuid actualizado; revisar glob, minimatch, css-what, qs y consumidores que mantienen versiones vulnerables. No utilizar overrides.                                                  |
+| Infraestructura          | Actualización de imágenes y minimización realizadas en 016. Revisar vulnerabilidades residuales, restauración de backups, alternativas mantenidas y configuración AWS.                        |
 
 ## Validación de 008
 
@@ -182,7 +183,7 @@ Los lockfiles siguen en 24 hallazgos (4 altos, 20 medios; 8 de producción). Los
 
 Se conserva la migración ya realizada en el entorno local como registro de la intervención; por decisión del usuario no se ofrece soporte de migración de instalaciones anteriores. Las instalaciones nuevas usan directamente el volumen nombrado kafka_data.
 
-Pendiente de validación manual y bloque 017: regresión completa, auditoría con base de Trivy actualizada, comprobación de cobertura de imágenes y configuración, y cierre de oportunidades. Se mantienen los 19 errores de lint aceptados en 015 sin alterar sus reglas.
+Validación manual aprobada y commit 934b24f7. Regresión y auditoría final recogidas en 017. Se mantienen los 19 errores de lint aceptados en 015 sin alterar sus reglas.
 
 Escaneo final de configuración: 15 hallazgos frente a 20 iniciales (1 crítico, 8 altos, 2 medios, 4 bajos). Los cinco hallazgos de Dockerfiles quedan resueltos; los 15 restantes pertenecen exclusivamente a las plantillas CloudFormation. Se repitió el escaneo de las imágenes con healthchecks nuevos y se confirmaron los mismos resultados de paquetes. No se suprimieron hallazgos.
 
@@ -192,3 +193,108 @@ Escaneo final de configuración: 15 hallazgos frente a 20 iniciales (1 crítico,
 - Puerto interno 8080 en ambos Nginx, sin sysctls; cap_drop ALL y no-new-privileges conservados. NEXT_INTERNAL_GATEWAY_URL=http://nginx:8080 actualizado en README y en .env local (no versionado). Puertos públicos 4000 y 8090 intactos. CloudFormation y proxy de AWS no modificados.
 - Reconstruidas cinco imágenes y recreados seis servicios; los cinco servicios de datos/administración de Kafka no se tocaron. Verificados Node 24.24.0, ausencia de gestores, bibliotecas enlazadas, bcrypt, carga de KurrentDB bridge y PDFKit en Linux. HTTP, gateway interno desde el frontend, GraphQL HTTP/WS, healthchecks y preflight de Pexels correctos. Los 11 servicios activos y los 10 healthchecks healthy.
 - Tamaños de imágenes locales (MiB de docker image inspect, antes/después de esta revisión): Admin 600.1/554.7, Users 599.6/554.2, Communities 600.1/554.7, Frontend 302.3/260.3. Trivy conserva 8 hallazgos por backend, 0 frontend, 15 configuraciones exclusivamente AWS. No se repitió la regresión E2E completa ni se modificaron manifiestos npm. Sin soporte para migrar instalaciones antiguas, datos locales y backups conservados. No commit ni push.
+
+## Validación de 017 — Cierre de la modernización
+
+Fecha de auditoría: 14/12/2026. Código validado: `934b24f7` (17 commits locales desde `81ef48b3`). No se han introducido cambios de aplicación en este bloque.
+
+### Regresión automatizada
+
+| Pruebas                             | Suites | Tests superados | Resultado  |
+| ----------------------------------- | -----: | --------------: | ---------- |
+| Unitarias                           |     24 |             330 | Correcto   |
+| E2E Admin                           |      6 |              45 | Correcto   |
+| E2E Users                           |      3 |              72 | Correcto   |
+| E2E Communities                     |      7 |             102 | Correcto   |
+| Integración Users–Communities Kafka |      1 |               3 | Correcto   |
+| Total                               |     41 |             552 | Sin fallos |
+
+La ejecución global de Jest E2E con cobertura excedió el límite de tiempo de la herramienta y se interrumpió. Se repitieron todas las suites por aplicación (Communities en dos grupos) con Testcontainers aislados, sin reutilizar las bases de datos del entorno local. Todas finalizaron con código 0. No se añadieron tests permanentes. Las imágenes de Testcontainers no son idénticas a las de Compose (MongoDB 7.0, PostgreSQL 16 Alpine, Kafka Confluent 8.1.1 y KurrentDB 26.0); se comprobó adicionalmente el funcionamiento de los servicios actualizados en Compose.
+
+- Backend: formato y compilación correctos. ESLint conserva los 19 errores de no-unnecessary-type-assertion por decisión expresa del usuario; lint:ci devuelve 1. No se desactiva la regla. La CI que exija lint limpio puede fallar hasta resolverlos.
+- Frontend: formato, lint (un warning preexistente en retrieve-data-custom-hook.ts), typecheck y compilación correctos.
+- Jest: cobertura unitaria global de líneas 26,42 %, sentencias 25,74 %, ramas 22,20 % y funciones 19,43 %. No se dispone de una cobertura combinada completa; superar todos los tests no implica cobertura exhaustiva.
+- Cypress 15.21.2 verificado; Stryker 9.6.1 y NYC 18.0.0 comprobados por versión. No se ejecutó la suite Cypress (sus casos crean/modifican datos y requieren entorno aislado), las pruebas de mutación ni el informe de cobertura combinado.
+- Avisos no bloqueantes: TimeoutNegativeWarning durante Testcontainers/E2E, deprecación de consultas concurrentes en una conexión pg (eliminación prevista en pg 9) y avisos del cookiejar de Supertest al interpretar HttpOnly. Investigar causas antes de alterar código o configuración.
+
+### Auditoría de dependencias
+
+Trivy 0.77.0. Se repitió la comparación con la base original del 12/12/2026 y después se descargó la base actualizada el 13/12/2026 a las 19:11:20 UTC. Ambas mediciones finales dieron 24 hallazgos.
+
+| Severidad | Inicial | Final |
+| --------- | ------: | ----: |
+| Critical  |      18 |     0 |
+| High      |     190 |     4 |
+| Medium    |     191 |    20 |
+| Low       |      32 |     0 |
+| Total     |     431 |    24 |
+
+Reducción comparable: 94,43 %. Backend: 232 a 22; frontend: 199 a 2. Pares únicos paquete/identificador de aviso: 320 a 15 (sin distinguir versiones). Dependencias de producción según lockfiles: 336 a 8 (4 altos, 4 medios; reducción del 97,62 %). No se utilizan overrides y se conserva uuid 11.1.1.
+
+| Paquete residual     | Hallazgos | Acción                                                                                                  |
+| -------------------- | --------: | ------------------------------------------------------------------------------------------------------- |
+| @graphql-tools/utils |   3 altos | Actualizar consumidores; revisar compatibilidad Nest GraphQL/Apollo. CVE-2026-104852 y CVE-2026-114604. |
+| ws                   |    1 alto | Actualizar Nest GraphQL a una versión que admita ws 8.23.0 o posterior. CVE-2026-140009.                |
+| qs                   |  4 medios | Actualizar Stryker/typed-rest-client cuando su resolución oficial incorpore los parches.                |
+| glob                 |  7 medios | Actualizar consumidores de las ramas afectadas, sin saltos incompatibles.                               |
+| minimatch            |  6 medios | Actualizar consumidores compatibles con ramas corregidas.                                               |
+| css-what             |  3 medios | Revisar consumidores y migración a rama corregida.                                                      |
+
+Los cuatro hallazgos altos se encuentran en dependencias de producción y se reintrodujeron deliberadamente al retirar los overrides durante 015. No se han ocultado. Priorizar su resolución o evaluación explícita de exposición antes de un despliegue público.
+
+### Auditoría de las imágenes en ejecución
+
+Escaneo por ID de imagen de los 11 servicios persistentes y del contenedor de inicialización de Kafka, con la base de vulnerabilidades actualizada. Kafka-init utiliza la misma imagen que Kafka; sus hallazgos no deben sumarse como vulnerabilidades únicas.
+
+| Imagen/servicio                     | Total | Critical | High | Medium | Low | Unknown |
+| ----------------------------------- | ----: | -------: | ---: | -----: | --: | ------: |
+| Admin                               |     8 |        0 |    4 |      4 |   0 |       0 |
+| Users                               |     8 |        0 |    4 |      4 |   0 |       0 |
+| Communities                         |     8 |        0 |    4 |      4 |   0 |       0 |
+| Frontend                            |     0 |        0 |    0 |      0 |   0 |       0 |
+| Pasarela                            |    51 |        0 |   14 |     24 |  13 |       0 |
+| Proxy                               |    51 |        0 |   14 |     24 |  13 |       0 |
+| MongoDB                             |   252 |        1 |   38 |    125 |  10 |      78 |
+| KurrentDB                           |   226 |        0 |   19 |    200 |   7 |       0 |
+| Kafka                               |   248 |        6 |   71 |    103 |  68 |       0 |
+| PostgreSQL                          |   487 |        2 |  102 |    176 | 176 |      31 |
+| Kafka UI                            |   144 |        5 |   57 |     72 |  10 |       0 |
+| Kafka-init (misma imagen que Kafka) |   248 |        6 |   71 |    103 |  68 |       0 |
+
+El resultado de las imágenes coincide con 016. Trivy tiene limitaciones de cobertura de bundles y advertencias sobre Alpine 3.25; cero detecciones no garantiza ausencia de vulnerabilidades. No sumar los hallazgos de imágenes como CVE únicos.
+
+### Configuración y secretos
+
+15 hallazgos de configuración (1 crítico, 8 altos, 2 medios y 4 bajos), frente a 20 iniciales. Los cinco de Dockerfiles están resueltos; los restantes pertenecen a CloudFormation:
+
+| Plantilla    | Hallazgos | Revisión                                                                                                            |
+| ------------ | --------: | ------------------------------------------------------------------------------------------------------------------- |
+| apps.yaml    |         5 | Cifrado EBS, IMDSv2, acceso SSH/RDP, claves gestionadas.                                                            |
+| network.yaml |         1 | VPC Flow Logs.                                                                                                      |
+| proxy.yaml   |         3 | IMDSv2, acceso SSH/RDP, cifrado de disco.                                                                           |
+| rds.yaml     |         6 | Egress (crítico), accesibilidad pública, IAM auth, Secrets Manager, descripciones de reglas y Performance Insights. |
+
+Cero secretos detectados por Trivy en el escaneo del sistema de archivos (con exclusiones de .git, dependencias, binarios y artefactos generados). No se auditó el historial Git, no se realizó SAST completo, pentest ni comprobación de recursos desplegados en AWS. No se modificaron las plantillas ni se accedió a AWS.
+
+### Verificación del entorno y revisión de Git
+
+- Los 11 servicios persistentes siguen en ejecución, cero reinicios inesperados, 10/10 healthchecks configurados correctos. Kafka-init terminó con código 0.
+- Comprobadas las imágenes activas de las cuatro aplicaciones y pasarela; GraphQL HTTP/WebSocket, Swagger, rutas del frontend, service worker y respuestas 401 de las dos rutas protegidas sin autenticación. Estas pruebas de humo no sustituyen una validación interactiva de todos los flujos.
+- Revisado el diff acumulado desde 81ef48b3: 41 archivos modificados/añadidos, incluidos lockfiles, CI, código adaptado por compatibilidad y Docker. git diff --check correcto. No se incorporaron tests nuevos, ejecutables, backups ni el .env local. El ejecutable trivy.exe permanece sin seguimiento y no debe incluirse en commits.
+- Se conserva el registro de los cambios y las decisiones de los bloques anteriores. Los 17 commits de implementación están en la rama local, sin push. Este bloque final solo incorpora documentación.
+
+### Próximas actuaciones priorizadas
+
+| Prioridad                         | Área                         | Trabajo pendiente                                                                                                                                                                                                                                            |
+| --------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Alta, antes de despliegue público | Seguridad de aplicación      | Resolver o evaluar los cuatro hallazgos altos de GraphQL Tools/ws con versiones compatibles, sin overrides. Revisar secretos/configuración efectiva, sesiones, CSRF, límites de peticiones y autorización.                                                   |
+| Alta, antes de despliegue público | Infraestructura              | Evaluar los críticos/altos de imágenes oficiales, especialmente Kafka, PostgreSQL, MongoDB y Kafka UI; restringir acceso a servicios de datos/administración y revisar alternativas mantenidas.                                                              |
+| Alta, antes de desplegar AWS      | CloudFormation               | Evaluar los 15 hallazgos según topología, parámetros efectivos, acceso necesario y costes; validar un plan de cambios antes de aplicar.                                                                                                                      |
+| Alta, antes de CI/merge exigente  | Calidad                      | Resolver los 19 errores de lint cuando el usuario lo decida; preservar la regla y el criterio de tipado explícito.                                                                                                                                           |
+| Media                             | Validación                   | Cypress en un entorno desechable con datos de prueba, Stryker, cobertura combinada, pruebas de PWA/cache anterior, OAuth real, notificaciones push y restauración de backups. Alinear imágenes de Testcontainers con producción cuando sus APIs lo permitan. |
+| Media                             | Migraciones mayores          | Evaluar NestJS 12/GraphQL y ESM/Jest, TypeORM 1.x, ESLint 10 frontend y nuevas ramas de TypeScript de forma independiente, con matriz de peers y regresión.                                                                                                  |
+| Media                             | Dependencias y mantenimiento | Actualizar consumidores de glob, minimatch, css-what y qs; considerar Web Push 4/PDFKit posteriores; mantener uuid y evitar overrides.                                                                                                                       |
+| Media                             | Fiabilidad                   | Revisar consultas concurrentes de pg, reconexión y cierre ordenado de Kafka/KurrentDB, idempotencia, checkpoints, códigos de estado/deadlines gRPC.                                                                                                          |
+| Baja                              | Limpieza                     | Analizar avisos de temporizadores/cookiejar y warning de hooks, servir librerías CDN localmente cuando proceda y revisar oportunidades específicas de los bloques previos.                                                                                   |
+
+Criterio de cierre: la modernización y la regresión Jest se consideran completadas, no una certificación de seguridad ni una aprobación de despliegue público. Las limitaciones anteriores se mantienen visibles y se tratarán en tareas independientes. Cierre documental aprobado por el usuario.

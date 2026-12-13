@@ -31,7 +31,8 @@ Los hallazgos de Trivy corresponden a los lockfiles completos (incluidas depende
 | 010     | 4fc8b86c  | Axios 1.22.0, Undici 7.30.5 y SRI en Admin                     |       238 |
 | 011     | 0ba6e903  | express-session 1.19.0 y limpieza de autenticación             |       238 |
 | 012     | 2bffa930  | Cliente KurrentDB 1.3.3 y bridge 0.2.2                         |       237 |
-| 013     | Pendiente | Modernización agrupada de frontend                             |       147 |
+| 013     | aa5f4147  | Modernización agrupada de frontend                             |       147 |
+| 014     | Pendiente | Modernización agrupada de backend                              |       134 |
 
 ## Oportunidades pendientes
 
@@ -112,3 +113,13 @@ Aprobado por el usuario: 013 frontend completo; 014 backend restante; 015 herram
 - Prettier, ESLint (warning previo), TypeScript y compilación correctos. Frontend reconstruido y recreado con respaldo de imagen anterior; versiones verificadas en manifiesto del contenedor, cero reinicios. HTTP 200 en login, registro, onboarding, home, perfil, información personal, notificaciones, service worker, Swagger y login Admin; consulta GraphQL correcta. Backend e infraestructura sin cambios.
 - Trivy: 147 hallazgos (3 críticos, 89 altos, 45 medios, 10 bajos), frente a 237 en 012; frontend 118 a 28, backend 119 sin cambios. Sin nuevos pares paquete/aviso. Imagen frontend 30 a 28; advertencia preexistente de cobertura EOL Alpine 3.25.
 - Pendiente de validación manual visual e interactiva: formularios, selectores, diálogos, carrusel, tema, notificaciones, preferencias, IndexedDB y PWA. No se ejecutó Cypress ni se comprobó la actualización del service worker en un navegador con caché previa. Evaluar utilidades nuevas de Tailwind 4.3 y actualizaciones de componentes Shadcn sin perder personalizaciones.
+
+## Validación de 014
+
+- Actualizados Nest Swagger 11.4.8, Config 4.0.4, class-validator 0.15.1, js-yaml 5.6.0, PDFKit 0.20.2 y sus tipos 0.17.7, Chart.js 4.6.3, Tailwind/CLI 4.3.5, DaisyUI 5.8.3, Iconify JSON 2.2.569 y Tailwind4 1.2.3.
+- Eliminadas declaraciones directas de @nestjs/mapped-types (2.1.1 transitiva compatible con class-validator 0.15), @iconify/tailwind, @types/js-yaml y @types/uuid. Se conserva uuid por preferencia del usuario, actualizado de 8.3.2 a 11.1.1, con CommonJS y tipos propios; se descarta la sustitución por crypto y regex manual. UniqueEntityID usa validate/version/v4 de uuid y mantiene aceptación de versiones 1-5 y NIL. TypeORM comparte 11.1.1; quedan copias antiguas en herramientas de desarrollo para 015.
+- Swagger: importaciones públicas; Chart.js CDN fijado con SRI SHA-384, contenido contrastado con el paquete local. PDFKit 0.21.0 falló en Jest por fontkit 3 ESM; 0.20.2 supera E2E. Web Push 4 ESM, Nest 12 y demás migraciones ESM quedan para revisión de tooling; no se fuerza compatibilidad.
+- Formato, lint, compilación y 330 unitarios correctos tras restaurar uuid. Comprobación temporal de equivalencia de validación UUID correcta; no se añadieron tests. Antes de restaurar uuid, 24 E2E de Admin (incluidos reportes) y 13 E2E Users correctos, generación PDF en Linux y serialización YAML correctas. No se repitieron E2E tras ese ajuste.
+- Tres imágenes backend reconstruidas y recreadas con uuid 11.1.1 verificado en ejecución; Swagger, login Admin y GraphQL correctos. Frontend e infraestructura intactos. Se conserva el respaldo anterior al bloque.
+- Trivy final: 134 hallazgos (3 críticos, 81 altos, 40 medios, 10 bajos), sin nuevos pares frente a 013; imagen Admin 152 frente a 161. La versión directa uuid 11.1.1 no presenta hallazgos con la base usada. Se mantienen copias transitivas 8.3.2 y 10.0.0 en Cypress, Jest JUnit, nyc y Testcontainers.
+- Pendiente de validación manual del dashboard, estilos, informes y flujos autenticados; revisión de ESM y herramientas en 015, regresión completa en 017. Mantener el contrato de identidad y revisar adopción de UUIDv7 como decisión de arquitectura independiente.

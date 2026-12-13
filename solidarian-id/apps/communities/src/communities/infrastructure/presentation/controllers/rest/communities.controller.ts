@@ -20,7 +20,6 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiQuery } from '@nestjs/swagger';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -28,7 +27,9 @@ import {
   ApiInternalServerErrorResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
-} from '@nestjs/swagger/dist/decorators/api-response.decorator';
+  ApiOperation,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { CurrentUser, JwtAuthGuard } from '@solidarianid/security/nestjs';
 
 @Controller('communities')

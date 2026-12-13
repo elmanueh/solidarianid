@@ -155,7 +155,7 @@ Configura `solidarian-id/.env` con las credenciales de infraestructura, JWT, ses
 ```env
 FRONTEND_PORT=4000
 FRONTEND_URL=http://localhost:4000
-NEXT_INTERNAL_GATEWAY_URL=http://nginx
+NEXT_INTERNAL_GATEWAY_URL=http://nginx:8080
 USERS_UPSTREAM=http://users-app:3001
 COMMUNITIES_UPSTREAM=http://communities-app:3002
 ADMIN_UPSTREAM=http://admin-app:3000

@@ -13,20 +13,27 @@ RUN npm run build:tailwind
 # Construir todas las apps (necesario por las dependencias compartidas)
 RUN npm run build -- admin
 
-# Etapa de producción
-FROM node:24.24.0-alpine AS production
+# Dependencias de producción
+FROM node:24.24.0-alpine AS production-deps
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+# Etapa de producción: misma familia Alpine, solo el runtime necesario
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS production
 WORKDIR /app
 
 ENV NODE_ENV=production
 
 # Instalar dumb-init, crear usuario no-root y copiar dependencias de producción
-RUN apk add --no-cache dumb-init \
+RUN apk add --no-cache dumb-init libstdc++ libatomic ca-certificates \
   && addgroup -g 1001 -S nodejs \
   && adduser -S nestjs -u 1001
 
-# Copiar dependencias de producción
-COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# Copiar Node.js y las dependencias de producción desde las etapas anteriores
+COPY --from=production-deps /usr/local/bin/node /usr/local/bin/node
+COPY --from=production-deps /app/package*.json ./
+COPY --from=production-deps /app/node_modules ./node_modules
 
 # Copiar solo la app admin construida
 COPY --from=builder --chown=nestjs:nodejs /app/dist/apps/admin ./dist/apps/admin

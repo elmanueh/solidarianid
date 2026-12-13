@@ -2,7 +2,7 @@ name: solidarianid
 services:
   postgres:
     container_name: ${COMPOSE_PROJECT_NAME}-postgres
-    image: postgres:16
+    image: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     restart: unless-stopped
     ports:
       - '${POSTGRES_PORT}:5432'
@@ -26,7 +26,7 @@ services:
 
   mongo:
     container_name: ${COMPOSE_PROJECT_NAME}-mongo
-    image: mongo@sha256:4b58ebcb1dc7a7b4e84cd8ce9098d48764ae4478876898ff9551acf2ac4a6a6d
+    image: mongo:8.0.40@sha256:a41c17abd625b1417858c7c316906cf295f219a8d2fa19340b96be04b3233908
     restart: unless-stopped
     ports:
       - '${MONGO_PORT}:27017'
@@ -55,7 +55,7 @@ services:
 
   kurrentdb:
     container_name: ${COMPOSE_PROJECT_NAME}-kurrentdb
-    image: kurrentplatform/kurrentdb@sha256:968525aaa6fc7011edd1d66259add70ac1d229a4a507b7557f495cacf748654f
+    image: kurrentplatform/kurrentdb:26.0.4@sha256:3594acd98fc606a2504ebaf169bb4e545324e38104b34ba1b066ac498cada9e6
     restart: unless-stopped
     ports:
       - '${KURRENTDB_PORT}:2113'
@@ -80,7 +80,7 @@ services:
 
   kafka:
     container_name: ${COMPOSE_PROJECT_NAME}-kafka
-    image: apache/kafka@sha256:0bc1bb2478f45b6cea78864df86acdc11e8df2c5172477819a4d12942cbe5d40
+    image: apache/kafka:4.1.2@sha256:5cc2a2fd93fa2687b44015eee04fb2c3edd9e526bd64bf8bec5ff1e268772e0e
     restart: unless-stopped
     hostname: kafka
     ports:
@@ -95,6 +95,9 @@ services:
       KAFKA_CONTROLLER_QUORUM_VOTERS: ${KAFKA_CONTROLLER_QUORUM_VOTERS}
       KAFKA_INTER_BROKER_LISTENER_NAME: ${KAFKA_INTER_BROKER_LISTENER_NAME}
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: ${KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR}
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka_data:/var/lib/kafka/data
     networks:
       - solidarian_network
     healthcheck:
@@ -110,7 +113,7 @@ services:
 
   kafka-init:
     container_name: ${COMPOSE_PROJECT_NAME}-kafka-init
-    image: apache/kafka@sha256:0bc1bb2478f45b6cea78864df86acdc11e8df2c5172477819a4d12942cbe5d40
+    image: apache/kafka:4.1.2@sha256:5cc2a2fd93fa2687b44015eee04fb2c3edd9e526bd64bf8bec5ff1e268772e0e
     restart: 'no'
     entrypoint: ['/bin/bash', '-lc']
     command: >
@@ -134,7 +137,7 @@ services:
 
   kafka-ui:
     container_name: ${COMPOSE_PROJECT_NAME}-kafka-ui
-    image: provectuslabs/kafka-ui:latest
+    image: provectuslabs/kafka-ui:v0.7.2@sha256:8f2ff02d64b0a7a2b71b6b3b3148b85f66d00ec20ad40c30bdcd415d46d31818
     restart: unless-stopped
     ports:
       - '8089:8080'
@@ -154,7 +157,9 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - '8090:80'
+      - '8090:8080'
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
     environment:
       PEXELS_API_KEY: ${PEXELS_API_KEY}
       FRONTEND_URL: ${FRONTEND_URL}
@@ -175,3 +180,4 @@ volumes:
   mongo_data:
   kurrentdb_data:
   kurrentdb_logs:
+  kafka_data:

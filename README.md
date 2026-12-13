@@ -126,11 +126,11 @@ El sistema cumple la siguiente arquitectura:
 
 ### Requisitos previos
 
-- **Node.js** >= 20.x
-- **npm** >= 10.x
+- **Node.js** 24 LTS (versión de referencia en `.node-version`)
+- **npm** 11.21.3 (incluido en Node.js 24.24.0; backend)
 - **Docker** y **Docker Compose**
 - **Git**
-- **pnpm** >= 10.x
+- **pnpm** 11.0.8 (frontend; mediante Corepack)
 
 > [!IMPORTANT]
 > El proyecto admite dos modos de ejecución: desarrollo nativo y Docker. Ambos reutilizan la misma infraestructura. No ejecutes los dos a la vez. KurrentDB utiliza por ahora una imagen AMD64 fijada por digest.
@@ -233,8 +233,8 @@ NEXT_INTERNAL_GATEWAY_URL=http://localhost:8090
 Desde `solidarian-frontend`:
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm dev
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev
 ```
 
 Para detener las aplicaciones, pulsa Ctrl+C y ejecuta `npm run docker:infra:down` desde el backend. Las migraciones manuales están disponibles mediante `mig:gen:users`, `mig:gen:communities`, `mig:run:users` y `mig:run:communities`.

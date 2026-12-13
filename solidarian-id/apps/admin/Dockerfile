@@ -1,4 +1,4 @@
-FROM node:24-alpine AS builder
+FROM node:24.24.0-alpine AS builder
 WORKDIR /app
 
 # Copiar dependencias
@@ -14,7 +14,7 @@ RUN npm run build:tailwind
 RUN npm run build -- admin
 
 # Etapa de producción
-FROM node:24-alpine AS production
+FROM node:24.24.0-alpine AS production
 WORKDIR /app
 
 ENV NODE_ENV=production

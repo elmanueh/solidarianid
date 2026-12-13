@@ -5,11 +5,13 @@ on:
   push:
     paths:
       - "solidarian-id/**"
+      - ".node-version"
       - "!docs/**"
     branches: [develop]
   pull_request:
     paths:
       - "solidarian-id/**"
+      - ".node-version"
       - "deployment/**"
     branches: [develop]
   workflow_dispatch:
@@ -25,9 +27,6 @@ jobs:
     defaults:
       run:
         working-directory: solidarian-id
-    strategy:
-      matrix:
-        node-version: [24.x]
 
     services:
       db:
@@ -62,7 +61,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f #actions/setup-node@v6.0.1
         with:
-          node-version: ${{ matrix['node-version'] }}
+          node-version-file: .node-version
           cache: npm
           cache-dependency-path: solidarian-id/package-lock.json
 

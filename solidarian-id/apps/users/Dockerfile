@@ -2,7 +2,7 @@ FROM node:24.24.0-alpine AS builder
 WORKDIR /app
 
 # Copiar dependencias
-COPY package*.json ./
+COPY package*.json .npmrc ./
 RUN npm ci && npm cache clean --force
 
 # Copiar código fuente
@@ -14,7 +14,7 @@ RUN npx tsc -p apps/users/tsconfig.migrations.json
 # Dependencias de producción
 FROM node:24.24.0-alpine AS production-deps
 WORKDIR /app
-COPY package*.json ./
+COPY package*.json .npmrc ./
 RUN npm ci --omit=dev
 
 # Etapa de producción: misma familia Alpine, solo el runtime necesario

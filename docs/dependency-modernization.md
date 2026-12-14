@@ -298,3 +298,82 @@ Cero secretos detectados por Trivy en el escaneo del sistema de archivos (con ex
 | Baja                              | Limpieza                     | Analizar avisos de temporizadores/cookiejar y warning de hooks, servir librerías CDN localmente cuando proceda y revisar oportunidades específicas de los bloques previos.                                                                                   |
 
 Criterio de cierre: la modernización y la regresión Jest se consideran completadas, no una certificación de seguridad ni una aprobación de despliegue público. Las limitaciones anteriores se mantienen visibles y se tratarán en tareas independientes. Cierre documental aprobado por el usuario.
+
+## Seguimiento posterior a la modernización — Seguridad de instalación npm
+
+Fecha: 14/12/2026. Base: develop, commit `3ffb165e` (correcciones de lint ya aprobadas). Cambios de este seguimiento pendientes de revisión, sin commit ni push.
+
+### 001 — Transitivas compatibles
+
+Se mantiene NestJS 11.2.12, Nest GraphQL/Apollo 13.4.5, Apollo Server 5.5.4 y GraphQL 16.15.0. No se modifican las dependencias directas, el frontend, el código de aplicación, los tests ni las reglas de ESLint. No se añaden overrides.
+
+- Zod 4.3.5 → 4.6.7 mediante `npm update zod --package-lock-only`, dentro de `^4.1.12` de mutation-server-protocol 0.4.0 (Stryker, desarrollo). Elimina el aviso alto GHSA-mrhx-c7xc-m3w5 (corregido en 4.6.6). El único cambio de resolución del lockfile es Zod.
+- Consultadas las versiones publicadas: Glob 10.5.0 y 13.0.7 son las últimas de sus ramas; CLI 11 fija 13.0.6. Minimatch 9.0.9 y 10.2.6 son las últimas de sus ramas. css-what 7.0.0 es la última de su rama, y el parche 8.1.0 queda fuera de los rangos actuales de SVGO/css-select. typed-rest-client 2.3.1 sigue fijando qs 6.15.1. No forzar cambios mayores ni degradaciones para reducir contadores.
+- whatwg-encoding 3.1.1 procede de jsdom 26.1.0, utilizado por el test de login de Admin; se conserva. Los avisos de deprecación de Playground, subscriptions-transport-ws y Apollo 5 permanecen; la aplicación utiliza GraphiQL y graphql-ws. Apollo 5 tiene EOL anunciado para 10/06/2027. Nest GraphQL/Apollo 14 requieren Nest 12 y todavía declaran Apollo 5, no Apollo 6. Mantener el seguimiento sin migración mayor en esta fase.
+
+### 002 — Política de ejecución de scripts
+
+Se activa `strict-allow-scripts=true` en la .npmrc del backend y se configura `allowScripts` en package.json con ocho aprobaciones fijadas a versión y una denegación explícita. Revisados manifiestos y scripts principales (incluidos postinstall de Protobuf, compilación opcional de watcher/ssh2 y telemetría Scarf). No constituye una auditoría completa del código de terceros.
+
+| Paquete                  | Decisión | Motivo                                                                 |
+| ------------------------ | -------- | ---------------------------------------------------------------------- |
+| @apollo/protobufjs@1.2.7 | Permitir | Postinstall de compatibilidad y preparación CLI.                       |
+| @parcel/watcher@2.6.0    | Permitir | Compilación nativa cuando se solicita.                                 |
+| bcrypt@6.0.0             | Permitir | Carga/instalación del módulo nativo.                                   |
+| cpu-features@0.0.10      | Permitir | Detección CPU y compilación opcional, presente en lockfile y CI Linux. |
+| cypress@15.21.2          | Permitir | Instalación de binario de testing.                                     |
+| esbuild@0.28.2           | Permitir | Instalación y comprobación del binario.                                |
+| protobufjs@7.6.6         | Permitir | Postinstall de compatibilidad.                                         |
+| ssh2@1.17.0              | Permitir | Compilación de binding criptográfico opcional.                         |
+| @scarf/scarf             | Denegar  | Telemetría de instalación, no necesaria para la aplicación.            |
+
+Los tres Dockerfiles backend copian la .npmrc en builder y production-deps antes de npm ci. .dockerignore permite únicamente la .npmrc de raíz del proyecto (contiene solo configuración, no credenciales); el resto de ficheros .npmrc y los .env continúan excluidos. La imagen final no contiene .npmrc ni npm. No añadir credenciales de registro a esa .npmrc; gestionar autenticación de registros mediante secretos de build si fuera necesario.
+
+### 003 — Instalación limpia
+
+- Windows: npm 11.21.3, Node 24.24.0, npm ci completo con código 0, sin scripts pendientes de revisar. Zod instalado 4.6.7; bcrypt hash/compare, parcel watcher, esbuild, Kurrent y SSH2 comprobados.
+- Linux amd64 Alpine: npm ci y npm ci --omit=dev en contenedores desechables independientes, con los tres archivos de dependencias/configuración montados en solo lectura y sin acceso a los secretos de la aplicación. Ambos correctos y sin scripts pendientes. Se comprobó el funcionamiento de módulos nativos y esbuild.
+- Prueba negativa en un contenedor desechable: retirando únicamente la aprobación de bcrypt de una copia de package.json, npm ci --omit=dev rechazó la instalación con ESTRICTALLOWSCRIPTS. El manifiesto real no se modificó.
+- Pendiente validar ARM64 real y GitHub Actions tras aprobación/publicación. No se ha actualizado npm a 12.
+
+### 004 — Regresión
+
+| Comprobación                                                                                     | Resultado                                                                                                          |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Backend Prettier, ESLint (0 errores/0 warnings), tsc sin emisión, build de las tres aplicaciones | Correcto                                                                                                           |
+| Unitarias                                                                                        | 330/330, 24 suites                                                                                                 |
+| E2E Admin                                                                                        | 45/45, 6 suites                                                                                                    |
+| E2E Users                                                                                        | 72/72, 3 suites                                                                                                    |
+| E2E Communities                                                                                  | 102/102, 7 suites (dos grupos)                                                                                     |
+| Integración Kafka Users–Communities                                                              | No concluida: dos invocaciones superaron el límite de ejecución de la herramienta, sin resultado final verificable |
+| Frontend formato, typecheck y build                                                              | Correcto                                                                                                           |
+| Frontend lint                                                                                    | 0 errores, 1 warning preexistente de dependencias de hook                                                          |
+| Cypress verify                                                                                   | Correcto                                                                                                           |
+| Stryker                                                                                          | CLI 9.6.1 comprobada                                                                                               |
+
+549 tests superados en 40 suites de esta ejecución. No confundir con los 552 de la auditoría 017. La primera ejecución Admin se interrumpió por límite de herramienta durante el arranque en frío de Testcontainers; la repetición terminó correctamente. Se conservan avisos de temporizadores, cookiejar y consultas concurrentes pg; también apareció un log de UsersProjectionService sobre falta de metadata de CheckpointProjectionEntity en la suite de tokens (la suite pasó). Los tests no utilizaron bases de datos del entorno de aplicación. No se ejecutó Cypress en navegador ni mutaciones Stryker ni cobertura combinada; la integración Kafka queda pendiente de confirmar sin atribuir el problema al cambio de dependencias sin evidencia.
+
+### 005 — Docker local
+
+El usuario confirmó la limpieza intencionada de imágenes, contenedores y volúmenes anteriores. Se construyeron las cinco imágenes de aplicación/pasarela (aprovechando caché BuildKit cuando estaba disponible) y se recreó el Compose local desde cero con nuevos volúmenes. No se restauraron datos anteriores ni se tocaron los backups. No es el despliegue de cloud-platform.
+
+Comprobados bcrypt y cliente Kurrent en los tres contenedores backend, UID 1001, Node 24.24.0 y ausencia de npm y .npmrc en runtime. GraphQL HTTP/WebSocket, doce rutas HTTP (incluidos Swagger y service worker), acceso a Admin y Kafka UI, configuración Nginx y respuestas 401 sin autenticación correctas. Las comprobaciones de liveness no equivalen a validar todos los flujos autenticados. Las imágenes de instalación limpia y los servicios locales se ejecutaron en linux/amd64, no ARM64.
+
+### 006 — Auditoría posterior
+
+| Herramienta / alcance                                   |                   Antes |                 Después |
+| ------------------------------------------------------- | ----------------------: | ----------------------: |
+| npm audit backend completo                              | 42 (5 altos, 37 medios) | 41 (4 altos, 37 medios) |
+| npm audit backend producción                            |   7 (4 altos, 3 medios) |   7 (4 altos, 3 medios) |
+| Trivy lockfiles backend + frontend, desarrollo incluido |                      24 | 24 (4 altos, 20 medios) |
+| Trivy lockfiles producción                              |                       8 |   8 (4 altos, 4 medios) |
+| Trivy configuración                                     |                      15 |                      15 |
+| Trivy secretos en alcance escaneado                     |                       0 |                       0 |
+
+Trivy 0.77.0, DB 13/12/2026 19:11:20 UTC. Se solicitó actualización y se confirmó que seguía vigente la misma DB; no contiene una detección de Zod en la comparación anterior. npm contabiliza paquetes/metavulnerabilidades y no es una métrica equivalente a las detecciones Trivy. No se silenciaron auditorías. Los avisos de infraestructura y los cuatro altos de producción de GraphQL Tools/ws permanecen; ver production-readiness.md. Se escanearon los IDs de las imágenes activas y el init de Kafka, con mismos resultados que 017: cada backend 8, frontend 0, pasarela/proxy 51 cada uno, MongoDB 252, PostgreSQL 487, Kafka/init 248 cada uno, KurrentDB 226 y Kafka UI 144. Las limitaciones de cobertura de Alpine y las vulnerabilidades críticas de infraestructura continúan vigentes.
+
+### 007 — Seguimiento
+
+Revisar futuras versiones compatibles de los consumidores, no ejecutar npm audit fix --force, no degradar herramientas ni introducir overrides. Al cambiar una dependencia que tenga script de instalación, revisar su contenido y aprobar la nueva versión explícitamente; las aprobaciones antiguas no deben extenderse a nuevas versiones de manera automática. Mantener denegada la telemetría Scarf. Verificar los resultados de CI, integración Kafka y ARM64 antes de publicar imágenes definitivas. El entorno de infraestructura de producción y los hallazgos de seguridad de aplicación siguen siendo tareas independientes.
+
+Informes locales: %TEMP%/solidarian-supply-_.log, solidarian-supply-audit-{all,prod}.json, solidarian-supply-trivy-{full,prod}.json y solidarian-supply-_-image.json. No se versionan estos informes temporales, datos ni trivy.exe.

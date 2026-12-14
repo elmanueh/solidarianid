@@ -13,6 +13,7 @@
 # Environment and local credentials
 **/.env*
 **/.npmrc*
+!.npmrc
 **/*.pem
 **/*.key
 **/*.p12

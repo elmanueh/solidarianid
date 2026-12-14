@@ -4,7 +4,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 
-const normalizeOdsValues = ({ value }: { value: unknown }): SustainableDevelopmentGoal[] | undefined => {
+const normalizeOdsValues = ({ value }: { value: unknown }): number[] | undefined => {
   if (value === undefined || value === null || value === '') {
     return undefined;
   }
@@ -17,7 +17,7 @@ const normalizeOdsValues = ({ value }: { value: unknown }): SustainableDevelopme
     .map(item => item.replace(/^ODS_/i, ''))
     .map(item => Number(item));
 
-  return normalizedValues as SustainableDevelopmentGoal[];
+  return normalizedValues;
 };
 
 export class ExploreCausesQueryDto {

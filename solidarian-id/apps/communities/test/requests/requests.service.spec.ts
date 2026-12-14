@@ -385,10 +385,11 @@ describe('RequestsServiceImpl', () => {
       await service.createActionRequest(validActionDto, validUserId);
 
       expect(mockEventBus.publish).toHaveBeenCalledTimes(1);
+      const expectedId: unknown = expect.any(String);
       expect(mockEventBus.publish).toHaveBeenCalledWith([
         expect.objectContaining({
           type: 'RequestCreatedEvent',
-          id: expect.any(String) as unknown as string,
+          id: expectedId,
         }) as unknown as object,
       ]);
     });

@@ -107,7 +107,7 @@ describe('AuthController (e2e)', () => {
       });
 
       expect(response.status).toBe(HttpStatus.OK);
-      const setCookie = getSetCookieHeaders(response.header as Record<string, unknown>);
+      const setCookie = getSetCookieHeaders(response.header);
       expect(setCookie.some(cookie => cookie.startsWith('AccessToken='))).toBe(true);
       expect(setCookie.some(cookie => cookie.startsWith('RefreshToken='))).toBe(true);
       expect(setCookie.some(cookie => cookie.includes('Path=/;'))).toBe(true);
@@ -178,7 +178,7 @@ describe('AuthController (e2e)', () => {
         password: 'Admin2024!Pass',
       });
 
-      const setCookieHeader = getSetCookieHeaders(loginResponse.header as Record<string, unknown>);
+      const setCookieHeader = getSetCookieHeaders(loginResponse.header);
 
       const refreshCookie = setCookieHeader.find(cookie => cookie.startsWith('RefreshToken='));
 
@@ -193,7 +193,7 @@ describe('AuthController (e2e)', () => {
         .set('Cookie', refreshCookie.split(';')[0]);
 
       expect(refreshResponse.status).toBe(HttpStatus.OK);
-      const setCookie = getSetCookieHeaders(refreshResponse.header as Record<string, unknown>);
+      const setCookie = getSetCookieHeaders(refreshResponse.header);
       expect(setCookie.some(cookie => cookie.startsWith('AccessToken='))).toBe(true);
       expect(setCookie.some(cookie => cookie.startsWith('RefreshToken='))).toBe(false);
       expect(refreshResponse.body.accessToken).toBeUndefined();
@@ -236,13 +236,13 @@ describe('AuthController (e2e)', () => {
       const refreshA = await server.getRequest().post('/api/auth/refresh').set('Cookie', cookieA.split(';')[0]);
 
       expect(refreshA.status).toBe(HttpStatus.OK);
-      const refreshASetCookie = getSetCookieHeaders(refreshA.header as Record<string, unknown>);
+      const refreshASetCookie = getSetCookieHeaders(refreshA.header);
       expect(refreshASetCookie.some(cookie => cookie.startsWith('RefreshToken='))).toBe(false);
 
       const refreshB = await server.getRequest().post('/api/auth/refresh').set('Cookie', cookieB.split(';')[0]);
 
       expect(refreshB.status).toBe(HttpStatus.OK);
-      const refreshBSetCookie = getSetCookieHeaders(refreshB.header as Record<string, unknown>);
+      const refreshBSetCookie = getSetCookieHeaders(refreshB.header);
       expect(refreshBSetCookie.some(cookie => cookie.startsWith('RefreshToken='))).toBe(false);
     });
 
@@ -320,7 +320,7 @@ describe('AuthController (e2e)', () => {
       const response = await server.getRequest().post('/api/auth/logout');
 
       expect(response.status).toBe(HttpStatus.OK);
-      const setCookie = getSetCookieHeaders(response.header as Record<string, unknown>);
+      const setCookie = getSetCookieHeaders(response.header);
       expect(setCookie.some(cookie => cookie.startsWith('AccessToken=;'))).toBe(true);
       expect(setCookie.some(cookie => cookie.startsWith('RefreshToken=;'))).toBe(true);
     });
